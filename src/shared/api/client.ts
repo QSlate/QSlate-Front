@@ -23,6 +23,7 @@ import type {
   DashboardAddWidgetInput,
   DashboardLayoutUpdatePayload,
   DashboardsPage,
+  DashboardWidgetInstance,
   DiagnosticsResponse,
   InstalledWidgetsPage,
   LoginPayload,
@@ -853,6 +854,30 @@ export class QslateApiClient {
     );
   }
 
+  public async previewCustomWidget(
+    widgetId: string,
+    datasetId: string
+  ): Promise<{ job_id: string; status: 'queued' }> {
+    return this.request(
+      `/qslate/v1/widgets/custom/${encodeURIComponent(widgetId)}/preview`,
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': createIdempotencyKey('widget-preview') },
+        body: JSON.stringify({ dataset_id: datasetId }),
+      }
+    );
+  }
+
+  public async removeDashboardWidget(
+    dashboardId: string,
+    instanceId: string
+  ): Promise<void> {
+    return this.request(
+      `/qslate/v1/dashboards/${encodeURIComponent(dashboardId)}/widgets/${encodeURIComponent(instanceId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
   /**
    * Delete a custom widget.
    * DELETE /qslate/v1/widgets/custom/{widgetId}
@@ -878,8 +903,8 @@ export class QslateApiClient {
     dashboardId: string,
     input: DashboardAddWidgetInput,
     token?: string | null
-  ): Promise<unknown> {
-    return this.request<unknown>(
+  ): Promise<DashboardWidgetInstance> {
+    return this.request<DashboardWidgetInstance>(
       `/qslate/v1/dashboards/${encodeURIComponent(dashboardId)}/widgets`,
       {
         method: 'POST',
