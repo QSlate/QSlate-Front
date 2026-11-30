@@ -121,7 +121,7 @@ describe('LabDashboard edit mode', () => {
     expect(toggle().getAttribute('aria-pressed')).toBe('false');
   });
 
-  it('names the icon-only toggle with a tooltip', () => {
+  it('describes the customization button with a tooltip', () => {
     renderLab();
     fireEvent.focus(toggle());
     expect(screen.getByRole('tooltip').textContent).toBe(

@@ -7,16 +7,17 @@ import {
   addDashboardWidget,
   DashboardConflictError,
   type DashboardLayout,
-  DEFAULT_DASHBOARD_TITLE,
   layoutFor,
   LOCAL_DASHBOARD_KEY,
   removeDashboardWidget,
   sameLayout,
   useActiveDashboardId,
   useDashboardActions,
+  useDashboardInstances,
   useDashboards,
   useDashboardStore,
   useSavedDashboardLayouts,
+  withFormulaInstances,
 } from '@/features/customize-lab';
 import { useLabStore } from '@/features/lab-state';
 import type { DashboardSummary } from '@/shared/api';
@@ -50,6 +51,7 @@ export function useDashboardEditor(): DashboardEditor {
   const activeId = useActiveDashboardId();
   const layouts = useSavedDashboardLayouts();
   const draft = useDashboardStore((state) => state.draft);
+  const editBase = useDashboardStore((state) => state.editBase);
   const catalogOpen = useDashboardStore((state) => state.catalogOpen);
   const setActive = useDashboardStore((state) => state.setActive);
   const saveLayout = useDashboardStore((state) => state.saveLayout);
@@ -64,7 +66,11 @@ export function useDashboardEditor(): DashboardEditor {
   const items = dashboards.data ?? [];
   const active = items.find((item) => item.id === activeId) ?? items[0] ?? null;
   const key = active?.id ?? LOCAL_DASHBOARD_KEY;
-  const saved = layoutFor(layouts, key);
+  const instances = useDashboardInstances(active?.id);
+  const local = layoutFor(layouts, key);
+  const saved = instances.data
+    ? withFormulaInstances(local, instances.data)
+    : local;
   const layout = draft ?? saved;
   const editing = draft !== null;
 
@@ -95,27 +101,23 @@ export function useDashboardEditor(): DashboardEditor {
   const save = () => {
     if (!draft || actions.save.isPending || actions.create.isPending) return;
     setSaveError(null);
-    if (!active) {
-      actions.create.mutate(DEFAULT_DASHBOARD_TITLE, {
-        onSuccess: (created) => commit(created.id, draft),
-        onError: () => setSaveError(SAVE_ERROR),
-      });
-      return;
-    }
-    actions.save.mutate(active, {
-      onSuccess: () => commit(active.id, draft),
-      onError: (error) => {
-        if (error instanceof DashboardConflictError) {
-          void dashboards.refetch();
-          showToast(
-            'Ce dashboard a été modifié ailleurs : sa dernière version est rechargée. Enregistre à nouveau pour garder tes changements.',
-            'warning'
-          );
-        } else {
-          setSaveError(SAVE_ERROR);
-        }
-      },
-    });
+    actions.save.mutate(
+      { dashboard: active, before: editBase ?? saved, after: draft },
+      {
+        onSuccess: (saved) => commit(saved.id, draft),
+        onError: (error) => {
+          if (error instanceof DashboardConflictError) {
+            void dashboards.refetch();
+            showToast(
+              'Ce dashboard a été modifié ailleurs : sa dernière version est rechargée. Enregistre à nouveau pour garder tes changements.',
+              'warning'
+            );
+          } else {
+            setSaveError(SAVE_ERROR);
+          }
+        },
+      }
+    );
   };
 
   return {

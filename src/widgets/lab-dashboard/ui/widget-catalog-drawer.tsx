@@ -4,11 +4,13 @@ import { Check, LayoutGrid, Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import {
+  customWidgetType,
   LAB_WIDGETS,
   type LabWidgetType,
   WIDGET_CATEGORY_LABELS,
   type WidgetCategory,
 } from '@/entities/widget';
+import type { InstalledWidget } from '@/shared/api';
 import { cn } from '@/shared/lib/class-names';
 import { Button, Drawer, IconTile, Sparkline } from '@/shared/ui';
 
@@ -297,6 +299,9 @@ const CATEGORIES: readonly WidgetCategory[] = [
 interface WidgetCatalogDrawerProps {
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly customWidgets?: readonly InstalledWidget[] | undefined;
+  readonly catalogError?: boolean;
+  readonly catalogLoading?: boolean;
   readonly placed: readonly LabWidgetType[];
   readonly onAdd: (type: LabWidgetType) => void;
 }
@@ -306,6 +311,9 @@ export function WidgetCatalogDrawer({
   open,
   onClose,
   placed,
+  customWidgets = [],
+  catalogError,
+  catalogLoading,
   onAdd,
 }: WidgetCatalogDrawerProps) {
   return (
@@ -316,6 +324,44 @@ export function WidgetCatalogDrawer({
       description="Chaque widget s'ajoute en bas du dashboard."
       icon={<IconTile icon={<LayoutGrid />} tone="brand" />}
     >
+      {customWidgets.length || catalogError || catalogLoading ? (
+        <section aria-label="Mes widgets" className="space-y-2">
+          <h3 className="font-mono text-xs text-fg-2">Mes widgets</h3>
+          {catalogError ? (
+            <p role="alert" className="text-xs text-loss">
+              Impossible de charger tes widgets.
+            </p>
+          ) : null}
+          {catalogLoading ? (
+            <p role="status" className="text-xs text-fg-2">
+              Chargement…
+            </p>
+          ) : null}
+          {customWidgets.map((widget) => {
+            const type = customWidgetType(widget.id);
+            const added = placed.includes(type);
+            return (
+              <div
+                key={widget.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface p-3"
+              >
+                <span className="min-w-0 truncate text-[13px] font-semibold">
+                  {widget.name}
+                </span>
+                <Button
+                  size="sm"
+                  disabled={added}
+                  onClick={() => onAdd(type)}
+                  aria-label={added ? undefined : `Ajouter ${widget.name}`}
+                  leadingIcon={added ? <Check size={13} /> : <Plus size={13} />}
+                >
+                  {added ? 'Sur le dashboard' : 'Ajouter'}
+                </Button>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
       {CATEGORIES.map((category) => {
         const widgets = LAB_WIDGETS.filter(
           (widget) => widget.category === category

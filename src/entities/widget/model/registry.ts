@@ -1,4 +1,5 @@
 import type {
+  CustomWidgetType,
   LabWidgetDefinition,
   LabWidgetType,
   WidgetCategory,
@@ -125,10 +126,39 @@ export const WIDGET_CATEGORY_LABELS: Readonly<Record<WidgetCategory, string>> =
     market: 'Marché',
   };
 
+export function isCustomWidgetType(type: unknown): type is CustomWidgetType {
+  return (
+    typeof type === 'string' &&
+    /^custom:[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(type)
+  );
+}
+
+export function customWidgetType(id: string): CustomWidgetType {
+  return `custom:${id}`;
+}
+
+export function widgetIdOf(type: CustomWidgetType) {
+  return type.slice('custom:'.length);
+}
+
 export function isLabWidgetType(value: unknown): value is LabWidgetType {
-  return LAB_WIDGETS.some((widget) => widget.type === value);
+  return (
+    isCustomWidgetType(value) ||
+    LAB_WIDGETS.some((widget) => widget.type === value)
+  );
 }
 
 export function findLabWidget(type: string): LabWidgetDefinition | null {
+  if (isCustomWidgetType(type)) {
+    return {
+      type,
+      title: 'Widget personnalisé',
+      description: 'Formule personnalisée',
+      category: 'performance',
+      tone: 'brand',
+      defaultSize: { w: 6, h: 5 },
+      minSize: { w: 3, h: 4 },
+    };
+  }
   return LAB_WIDGETS.find((widget) => widget.type === type) ?? null;
 }

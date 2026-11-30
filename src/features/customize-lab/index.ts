@@ -1,4 +1,11 @@
 export {
+  formulaInstances,
+  useCustomWidget,
+  useCustomWidgets,
+  useDashboardInstances,
+  withFormulaInstances,
+} from './api/custom-widgets';
+export {
   DashboardConflictError,
   dashboardKeys,
   DEFAULT_DASHBOARD_TITLE,
@@ -6,6 +13,7 @@ export {
   useDashboardActions,
   useDashboards,
 } from './api/dashboard-queries';
+export { CreateCustomWidgetModal } from './CreateCustomWidgetModal';
 export {
   addDashboardWidget,
   availableWidgets,
@@ -37,3 +45,5 @@ export {
   DEFAULT_DASHBOARD_TEMPLATE,
   templateLayout,
 } from './model/dashboard-templates';
+export { usePlaceCustomWidget } from './model/use-place-custom-widget';
+export { CustomWidgetCurve } from './ui/custom-widget-curve';
