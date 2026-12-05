@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 
 import { AuthHeader, TelemetryBanner } from '@/features/user-auth';
+import { MAIN_CONTENT_ID, SkipLink } from '@/shared/ui';
 
 export const metadata: Metadata = {
   title: 'Authentication | QSlate - Pro Quant Kernel',
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative min-h-screen flex flex-col justify-between bg-[#050505] light:bg-[#f8f9fa] text-white light:text-zinc-900 overflow-x-hidden selection:bg-[#00ffb2] selection:text-black">
+      <SkipLink />
       {/* Ambient background glows & grid matrix */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         {/* Radial top-center emerald glow */}
@@ -33,7 +35,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </div>
 
       {/* Centered Main Form Container */}
-      <main className="relative z-10 w-full max-w-md mx-auto px-4 py-8 flex flex-col items-center justify-center flex-1">
+      <main
+        id={MAIN_CONTENT_ID}
+        tabIndex={-1}
+        className="relative z-10 w-full max-w-md mx-auto px-4 py-8 flex flex-col items-center justify-center flex-1 focus:outline-none"
+      >
         {children}
       </main>
 
