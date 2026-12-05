@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { RiskDisclaimerNotice } from '@/entities/legal';
+
 interface FooterColumn {
   title: string;
   links: { label: string; href: string }[];
@@ -133,6 +135,8 @@ export function LandingFooter() {
             ))}
           </div>
         </div>
+
+        <RiskDisclaimerNotice className="mt-12 rounded-xl border border-line bg-sunken px-4 py-3" />
 
         {/* Bottom Metadata Bar */}
         <div className="mt-16 pt-8 border-t border-white/10 light:border-black/5 flex flex-col sm:flex-row items-center justify-between gap-4 font-sans text-xs text-zinc-500">
