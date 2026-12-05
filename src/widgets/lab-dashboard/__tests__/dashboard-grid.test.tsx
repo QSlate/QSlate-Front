@@ -8,12 +8,17 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { useReplayCursorStore } from '@/entities/backtest';
 import { findLabWidget, type LabWidgetType } from '@/entities/widget';
-import { DEFAULT_DASHBOARD_LAYOUT } from '@/features/customize-lab';
+import {
+  addDashboardWidget,
+  type DashboardLayout,
+  DEFAULT_DASHBOARD_LAYOUT,
+  removeDashboardWidget,
+} from '@/features/customize-lab';
 
 import type { WidgetComponents } from '../model/types';
 import { DashboardGrid, renderResizeCorner } from '../ui/dashboard-grid';
@@ -193,5 +198,68 @@ describe('DashboardGrid', () => {
     expect(
       screen.queryByRole('button', { name: 'Quitter le replay' })
     ).toBeNull();
+  });
+
+  describe('focus after a removal', () => {
+    function Harness({
+      initial,
+      onEmptied,
+    }: {
+      readonly initial: DashboardLayout;
+      readonly onEmptied: () => void;
+    }) {
+      const [layout, setLayout] = useState(initial);
+      return (
+        <DashboardGrid
+          layout={layout}
+          editing
+          components={COMPONENTS}
+          onChange={setLayout}
+          onRemove={(type) =>
+            setLayout((current) => removeDashboardWidget(current, type))
+          }
+          onEmptied={onEmptied}
+        />
+      );
+    }
+
+    it('moves the focus to the next widget once one is removed', async () => {
+      const onEmptied = vi.fn();
+      render(
+        <Harness
+          initial={addDashboardWidget(
+            addDashboardWidget([], 'sharpe'),
+            'trades'
+          )}
+          onEmptied={onEmptied}
+        />
+      );
+      const grip = await screen.findByRole('button', {
+        name: 'Déplacer Ratio de Sharpe',
+      });
+      grip.focus();
+      fireEvent.keyDown(grip, { key: 'Delete' });
+
+      await waitFor(() =>
+        expect(document.activeElement?.getAttribute('aria-label')).toBe(
+          'Déplacer Trades'
+        )
+      );
+      expect(onEmptied).not.toHaveBeenCalled();
+    });
+
+    it('lets the caller take the focus once the grid is empty', async () => {
+      const onEmptied = vi.fn();
+      render(
+        <Harness
+          initial={addDashboardWidget([], 'sharpe')}
+          onEmptied={onEmptied}
+        />
+      );
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Retirer Ratio de Sharpe' })
+      );
+      await waitFor(() => expect(onEmptied).toHaveBeenCalledTimes(1));
+    });
   });
 });
