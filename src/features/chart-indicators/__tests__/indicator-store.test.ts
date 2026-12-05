@@ -67,6 +67,18 @@ describe('useIndicatorStore', () => {
     expect(store().indicators).toHaveLength(MAX_INDICATORS - 1);
   });
 
+  it('removes the layers of a deleted custom widget only', () => {
+    store().addFormula('w1', 'Amplitude');
+    store().add('sma');
+    store().addFormula('w2', 'Variation');
+    store().removeFormula('w1');
+    expect(
+      store().indicators.map((layer) =>
+        layer.kind === 'formula' ? layer.widgetId : layer.kind
+      )
+    ).toEqual(['sma', 'w2']);
+  });
+
   it('persists layers and drops corrupted ones on hydration', async () => {
     store().add('sma');
     expect(

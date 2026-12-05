@@ -34,6 +34,8 @@ export interface IndicatorActions {
   readonly addFormula: (widgetId: string, name: string) => void;
   readonly update: (id: string, patch: IndicatorPatch) => void;
   readonly remove: (id: string) => void;
+  /** Drops the layers drawing a custom widget (deleted definition). */
+  readonly removeFormula: (widgetId: string) => void;
   readonly reset: () => void;
 }
 
@@ -125,6 +127,17 @@ export const useIndicatorStore = create<IndicatorStore>()(
             }),
             false,
             'indicators/remove'
+          ),
+        removeFormula: (widgetId) =>
+          set(
+            (state) => ({
+              indicators: state.indicators.filter(
+                (layer) =>
+                  layer.kind !== 'formula' || layer.widgetId !== widgetId
+              ),
+            }),
+            false,
+            'indicators/removeFormula'
           ),
         reset: () => set({ indicators: [] }, false, 'indicators/reset'),
       }),

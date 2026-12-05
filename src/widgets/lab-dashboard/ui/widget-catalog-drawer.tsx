@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, LayoutGrid, Plus } from 'lucide-react';
+import { Check, LayoutGrid, Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import {
@@ -12,7 +12,7 @@ import {
 } from '@/entities/widget';
 import type { InstalledWidget } from '@/shared/api';
 import { cn } from '@/shared/lib/class-names';
-import { Button, Drawer, IconTile, Sparkline } from '@/shared/ui';
+import { Button, Drawer, IconButton, IconTile, Sparkline } from '@/shared/ui';
 
 /** Shape of the curves in the previews (illustration, not data). */
 const RISING = [3, 4, 3.6, 5, 4.7, 6.2, 5.8, 7.4, 8.1] as const;
@@ -328,6 +328,8 @@ interface WidgetCatalogDrawerProps {
   readonly catalogLoading?: boolean;
   readonly placed: readonly LabWidgetType[];
   readonly onAdd: (type: LabWidgetType) => void;
+  /** Asks to delete a custom widget definition. */
+  readonly onDelete?: ((widget: InstalledWidget) => void) | undefined;
 }
 
 /** "Ajouter un widget": catalogue with previews and an action per widget. */
@@ -339,6 +341,7 @@ export function WidgetCatalogDrawer({
   catalogError,
   catalogLoading,
   onAdd,
+  onDelete,
 }: WidgetCatalogDrawerProps) {
   return (
     <Drawer
@@ -372,15 +375,29 @@ export function WidgetCatalogDrawer({
                 <span className="min-w-0 truncate text-[13px] font-semibold">
                   {widget.name}
                 </span>
-                <Button
-                  size="sm"
-                  disabled={added}
-                  onClick={() => onAdd(type)}
-                  aria-label={added ? undefined : `Ajouter ${widget.name}`}
-                  leadingIcon={added ? <Check size={13} /> : <Plus size={13} />}
-                >
-                  {added ? 'Sur le dashboard' : 'Ajouter'}
-                </Button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <Button
+                    size="sm"
+                    disabled={added}
+                    onClick={() => onAdd(type)}
+                    aria-label={added ? undefined : `Ajouter ${widget.name}`}
+                    leadingIcon={
+                      added ? <Check size={13} /> : <Plus size={13} />
+                    }
+                  >
+                    {added ? 'Sur le dashboard' : 'Ajouter'}
+                  </Button>
+                  {onDelete ? (
+                    <IconButton
+                      icon={<Trash2 size={14} />}
+                      label={`Supprimer ${widget.name}`}
+                      size="sm"
+                      aria-haspopup="dialog"
+                      className="hover:text-loss"
+                      onClick={() => onDelete(widget)}
+                    />
+                  ) : null}
+                </div>
               </div>
             );
           })}

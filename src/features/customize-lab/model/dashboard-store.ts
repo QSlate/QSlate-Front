@@ -10,6 +10,7 @@ import {
   addDashboardWidget,
   type DashboardLayout,
   DEFAULT_DASHBOARD_LAYOUT,
+  removeDashboardWidget,
   sanitizeDashboardLayout,
 } from './dashboard-layout';
 
@@ -29,6 +30,8 @@ interface DashboardState {
   setActive: (id: string | null) => void;
   saveLayout: (key: string, layout: DashboardLayout) => void;
   forgetLayout: (key: string) => void;
+  /** Removes a widget from every saved layout and the edit session. */
+  dropWidget: (type: LabWidgetType) => void;
   placeWidget: (
     key: string,
     type: LabWidgetType,
@@ -82,6 +85,23 @@ export const useDashboardStore = create<DashboardState>()(
           const layouts = { ...state.layouts };
           delete layouts[key];
           return { layouts };
+        }),
+      dropWidget: (type) =>
+        set((state) => {
+          const drop = (layout: DashboardLayout) =>
+            layout.some((item) => item.i === type)
+              ? removeDashboardWidget(layout, type)
+              : layout;
+          return {
+            layouts: Object.fromEntries(
+              Object.entries(state.layouts).map(([key, layout]) => [
+                key,
+                drop(layout),
+              ])
+            ),
+            editBase: state.editBase && drop(state.editBase),
+            draft: state.draft && drop(state.draft),
+          };
         }),
       startEditing: (current) => set({ editBase: current, draft: current }),
       updateDraft: (layout) =>
