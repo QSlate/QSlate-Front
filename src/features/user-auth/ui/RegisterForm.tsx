@@ -16,6 +16,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 
+import { RISK_DISCLAIMER, useRiskConsentStore } from '@/entities/legal';
 import {
   selectColorblindMode,
   useAuthStore,
@@ -117,6 +118,8 @@ export function RegisterForm() {
 
       // Go backend returns session with access token
       useAuthStore.getState().setAuth(session);
+      // The ticked notice is the user's AMF risk acknowledgment.
+      useRiskConsentStore.getState().acknowledge(String(session.user.id));
       router.push(redirectUrl);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -434,9 +437,9 @@ export function RegisterForm() {
                 className="mt-0.5 w-4 h-4 rounded border-white/20 bg-black/40 text-[#00ffb2] focus:ring-accent focus:ring-offset-0 cursor-pointer"
               />
               <span className="text-[11px] leading-relaxed text-zinc-400 light:text-zinc-600 select-none">
-                I acknowledge that{' '}
+                {RISK_DISCLAIMER.en.summary} I acknowledge that{' '}
                 <strong className="text-zinc-200 light:text-zinc-900">
-                  QSLate acts strictly as a Technical Tool Provider
+                  QSlate acts strictly as a Technical Tool Provider
                 </strong>{' '}
                 and does not provide financial investment advice under AMF
                 regulations. I consent to sovereign data processing in

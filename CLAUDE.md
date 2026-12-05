@@ -234,6 +234,7 @@ To maintain a pristine, bisectable, and automated changelog history, all commits
 2. **No trailing period** in the subject line.
 3. **Atomic commits:** One feature or logical fix per commit. Do not combine auth fixes with chart styling changes.
 4. **Pre-commit hooks:** Husky will automatically run `lint-staged` (ESLint + Prettier) and `commitlint`. Never bypass hooks with `--no-verify`.
+5. **No AI co-author:** Never add `Co-Authored-By: Claude …` (or any AI/assistant trailer) to commit messages, and never add a "Generated with Claude Code" line to PR descriptions. The commit author is the only contributor.
 
 ### Branch Naming Convention
 

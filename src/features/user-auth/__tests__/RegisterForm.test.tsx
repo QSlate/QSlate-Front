@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { hasCurrentConsent, useRiskConsentStore } from '@/entities/legal';
 import { useAuthStore } from '@/entities/user';
 import { apiClient, ApiError } from '@/shared/api';
 
@@ -24,6 +25,7 @@ describe('RegisterForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     useAuthStore.getState().clearAuth();
+    useRiskConsentStore.getState().reset();
   });
 
   afterEach(() => {
@@ -108,6 +110,7 @@ describe('RegisterForm', () => {
 
     expect(useAuthStore.getState().isAuthenticated).toBe(true);
     expect(useAuthStore.getState().user?.email).toBe('researcher@quantfund.eu');
+    expect(hasCurrentConsent(useRiskConsentStore.getState(), '101')).toBe(true);
   });
 
   it('displays error banner if user already exists (409)', async () => {
