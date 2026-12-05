@@ -54,7 +54,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('renderResizeCorner', () => {
@@ -67,6 +67,34 @@ describe('renderResizeCorner', () => {
 });
 
 describe('DashboardGrid', () => {
+  it('stacks narrow dashboards for reading and exposes their handles when editing', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(340);
+    const props = {
+      layout: DEFAULT_DASHBOARD_LAYOUT,
+      components: COMPONENTS,
+      onChange: vi.fn(),
+      onRemove: vi.fn(),
+    };
+    const { container, rerender, queryAllByRole } = render(
+      <DashboardGrid {...props} editing={false} />
+    );
+    const grips = () => queryAllByRole('button', { name: /^Déplacer / });
+    await waitFor(() =>
+      expect(queryAllByRole('region')).toHaveLength(props.layout.length)
+    );
+    expect(container.querySelector('.react-grid-layout')).toBeNull();
+    expect(grips()).toHaveLength(0);
+
+    rerender(<DashboardGrid {...props} editing />);
+    await waitFor(() => expect(grips()).toHaveLength(props.layout.length));
+    expect(
+      container.querySelectorAll('.react-resizable-handle-se')
+    ).toHaveLength(props.layout.length);
+    rerender(<DashboardGrid {...props} editing={false} />);
+    expect(grips()).toHaveLength(0);
+    expect(container.querySelector('.react-grid-layout')).toBeNull();
+  });
+
   it('renders one live resize handle per widget while editing', async () => {
     const { container } = render(
       <DashboardGrid

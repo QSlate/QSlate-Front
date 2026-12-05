@@ -12,7 +12,11 @@ import {
   TrendingUp,
 } from 'lucide-react';
 
-import type { LabWidgetType } from '@/entities/widget';
+import {
+  type BuiltInWidgetType,
+  isCustomWidgetType,
+  type LabWidgetType,
+} from '@/entities/widget';
 
 const ICONS = {
   'net-return': TrendingUp,
@@ -26,9 +30,9 @@ const ICONS = {
   'monthly-returns': CalendarDays,
   'trade-distribution': ChartColumn,
   trades: List,
-} as const satisfies Record<LabWidgetType, typeof TrendingUp>;
+} as const satisfies Record<BuiltInWidgetType, typeof TrendingUp>;
 
 export function WidgetIcon({ type }: { readonly type: LabWidgetType }) {
-  const Icon = ICONS[type];
+  const Icon = isCustomWidgetType(type) ? ChartLine : ICONS[type];
   return <Icon aria-hidden="true" />;
 }

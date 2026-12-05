@@ -1,5 +1,5 @@
 /** Built-in result widgets of the Lab dashboard. */
-export type LabWidgetType =
+export type BuiltInWidgetType =
   | 'net-return'
   | 'max-drawdown'
   | 'sharpe'
@@ -11,6 +11,9 @@ export type LabWidgetType =
   | 'monthly-returns'
   | 'trade-distribution'
   | 'trades';
+
+export type CustomWidgetType = `custom:${string}`;
+export type LabWidgetType = BuiltInWidgetType | CustomWidgetType;
 
 export type WidgetCategory = 'performance' | 'risk' | 'trades' | 'market';
 
