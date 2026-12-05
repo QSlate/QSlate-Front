@@ -3,7 +3,13 @@
 import { LayoutDashboard, LayoutGrid, Plus } from 'lucide-react';
 import { useEffect } from 'react';
 
-import { useDashboardStore } from '@/features/customize-lab';
+import { customWidgetType } from '@/entities/widget';
+import {
+  formulaInstances,
+  useCustomWidgets,
+  useDashboardInstances,
+  useDashboardStore,
+} from '@/features/customize-lab';
 import { cn } from '@/shared/lib/class-names';
 import { isEscapeConsumed } from '@/shared/lib/dom';
 import { Button, EmptyState, Kbd, Tooltip } from '@/shared/ui';
@@ -22,12 +28,10 @@ interface LabDashboardProps {
 export function LabDashboard({ components }: LabDashboardProps) {
   const editor = useDashboardEditor();
   const { layout, editing, catalogOpen } = editor;
+  const catalog = useCustomWidgets(catalogOpen);
+  const instances = useDashboardInstances(editor.active?.id);
   const exit = useExitEditMode(editor);
   const { request: requestExit, confirming } = exit;
-  const stopEditing = useDashboardStore((state) => state.stopEditing);
-
-  // Leaving the page (route change, unmount) always leaves edit mode.
-  useEffect(() => stopEditing, [stopEditing]);
 
   useEffect(() => {
     if (!editing) return;
@@ -74,6 +78,15 @@ export function LabDashboard({ components }: LabDashboardProps) {
           layout={layout}
           editing={editing}
           components={components}
+          versions={
+            new Map(
+              instances.data &&
+                formulaInstances(instances.data).map((item) => [
+                  customWidgetType(item.widget_id),
+                  item.widget_version_id,
+                ])
+            )
+          }
           onChange={editor.change}
           onRemove={editor.remove}
         />
@@ -134,6 +147,9 @@ export function LabDashboard({ components }: LabDashboardProps) {
         onClose={editor.closeCatalog}
         placed={layout.map((item) => item.i)}
         onAdd={editor.add}
+        customWidgets={catalog.data}
+        catalogError={catalog.isError}
+        catalogLoading={catalog.isLoading}
       />
     </section>
   );
@@ -143,9 +159,11 @@ export function LabDashboard({ components }: LabDashboardProps) {
 export function CustomizeDashboardButton() {
   const editor = useDashboardEditor();
   const exit = useExitEditMode(editor);
+  // The header spans both the first-run welcome and the dashboard.
+  const stopEditing = useDashboardStore((state) => state.stopEditing);
+  useEffect(() => stopEditing, [stopEditing]);
   return (
     <>
-      {/* The label is visually hidden below xl: the tooltip names the icon. */}
       <Tooltip
         content={
           editor.editing
@@ -161,7 +179,7 @@ export function CustomizeDashboardButton() {
             aria-pressed={editor.editing}
             onClick={editor.editing ? exit.request : editor.start}
           >
-            <span className="max-xl:sr-only">Personnaliser</span>
+            Personnaliser
           </Button>
         )}
       </Tooltip>

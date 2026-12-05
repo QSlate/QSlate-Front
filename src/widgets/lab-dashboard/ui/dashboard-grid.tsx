@@ -2,7 +2,7 @@
 
 import 'react-grid-layout/css/styles.css';
 
-import { type Ref, useState } from 'react';
+import { type ComponentProps, type Ref, useState } from 'react';
 import {
   GridLayout,
   type Layout,
@@ -11,13 +11,20 @@ import {
   useContainerWidth,
 } from 'react-grid-layout';
 
-import { findLabWidget, type LabWidgetType } from '@/entities/widget';
 import {
+  findLabWidget,
+  isCustomWidgetType,
+  type LabWidgetType,
+  widgetIdOf,
+} from '@/entities/widget';
+import {
+  CustomWidgetCurve,
   type DashboardLayout,
   fromGridLayout,
   GRID_COLUMNS,
   moveDashboardWidget,
   resizeDashboardWidget,
+  useCustomWidget,
 } from '@/features/customize-lab';
 import { cn } from '@/shared/lib/class-names';
 
@@ -26,13 +33,14 @@ import { GRIP_CLASS, WidgetCard } from './widget-card';
 
 export const ROW_HEIGHT = 44;
 const MARGIN = 12;
-/** Below this width widgets stack in reading order (no editing). */
+/** Minimum width of the two-dimensional grid. Reading mode stacks below it. */
 const STACK_BELOW_PX = 768;
 
 export interface DashboardGridProps {
   readonly layout: DashboardLayout;
   readonly editing: boolean;
   readonly components: WidgetComponents;
+  readonly versions?: ReadonlyMap<string, string> | undefined;
   readonly onChange: (layout: DashboardLayout) => void;
   readonly onRemove: (type: LabWidgetType) => void;
 }
@@ -64,9 +72,42 @@ export function renderResizeCorner(
       className={cn(
         'react-resizable-handle',
         `react-resizable-handle-${axis}`,
-        'qs-resize-corner z-[3] rounded-br-[5px] border-b-[2.5px] border-r-[2.5px] border-brand'
+        'qs-resize-corner z-[3] touch-none rounded-br-[5px] border-b-[2.5px] border-r-[2.5px] border-brand'
       )}
     />
+  );
+}
+
+function FormulaCard({
+  id,
+  version,
+  ...props
+}: Omit<ComponentProps<typeof WidgetCard>, 'children'> & {
+  readonly id: string;
+  readonly version?: string | undefined;
+}) {
+  const detail = useCustomWidget(id);
+  const definition = detail.data;
+  const description = definition?.configuration.description;
+  const widget = {
+    ...props.widget,
+    title: definition?.name ?? props.widget.title,
+    description:
+      (typeof description === 'string' && description) ||
+      props.widget.description,
+  };
+  return (
+    <WidgetCard {...props} widget={widget}>
+      {definition && (!version || version === definition.version_id) ? (
+        <CustomWidgetCurve widget={definition} />
+      ) : (
+        <p className="text-xs text-fg-2">
+          {detail.isLoading
+            ? 'Chargement du widget…'
+            : 'Version du widget indisponible.'}
+        </p>
+      )}
+    </WidgetCard>
   );
 }
 
@@ -75,44 +116,65 @@ export function DashboardGrid({
   layout,
   editing,
   components,
+  versions,
   onChange,
   onRemove,
 }: DashboardGridProps) {
   const { width, containerRef, mounted } = useContainerWidth({
-    measureBeforeMount: false,
-    initialWidth: 1200,
+    measureBeforeMount: true,
   });
   const [resizing, setResizing] = useState<LayoutItem | null>(null);
 
   const ordered = [...layout].sort((a, b) => a.y - b.y || a.x - b.x);
-  const stacked = mounted && width < STACK_BELOW_PX;
+  const narrow = mounted && width < STACK_BELOW_PX;
+  const gridWidth = Math.max(width, STACK_BELOW_PX);
 
   const card = (type: LabWidgetType, badge: string | null) => {
     const widget = findLabWidget(type);
     if (!widget) return null;
+    const props: Omit<ComponentProps<typeof WidgetCard>, 'children'> = {
+      widget,
+      editing,
+      sizeBadge: badge,
+      onRemove: () => onRemove(type),
+      onKeyboardChange: (kind, dx, dy) =>
+        onChange(
+          kind === 'move'
+            ? moveDashboardWidget(layout, type, dx, dy)
+            : resizeDashboardWidget(layout, type, dx, dy)
+        ),
+    };
+    if (isCustomWidgetType(type))
+      return (
+        <FormulaCard
+          {...props}
+          id={widgetIdOf(type)}
+          version={versions?.get(type)}
+        />
+      );
     const Content = components[type];
     return (
-      <WidgetCard
-        widget={widget}
-        editing={editing && !stacked}
-        sizeBadge={badge}
-        onRemove={() => onRemove(type)}
-        onKeyboardChange={(kind, dx, dy) =>
-          onChange(
-            kind === 'move'
-              ? moveDashboardWidget(layout, type, dx, dy)
-              : resizeDashboardWidget(layout, type, dx, dy)
-          )
-        }
-      >
+      <WidgetCard {...props}>
         <Content />
       </WidgetCard>
     );
   };
 
   return (
-    <div ref={containerRef} className="relative w-full">
-      {stacked ? (
+    <div
+      ref={containerRef}
+      className={cn(
+        'relative w-full',
+        narrow && editing && 'overflow-x-auto overscroll-x-contain'
+      )}
+    >
+      {narrow && editing && (
+        <p className="sticky left-0 mb-2 text-xs text-fg-2">
+          Fais défiler la grille horizontalement pour atteindre les autres
+          widgets.
+        </p>
+      )}
+      {narrow && !editing ? (
         <div className="flex flex-col gap-3">
           {ordered.map((item) => (
             <div
@@ -126,7 +188,8 @@ export function DashboardGrid({
         </div>
       ) : mounted && width > 0 ? (
         <GridLayout
-          width={width}
+          width={gridWidth}
+          style={{ width: gridWidth }}
           layout={toGrid(layout, editing)}
           gridConfig={{
             cols: GRID_COLUMNS,

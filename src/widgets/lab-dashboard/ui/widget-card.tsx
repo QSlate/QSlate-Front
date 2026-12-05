@@ -72,7 +72,7 @@ export function WidgetCard({
             className={cn(
               GRIP_CLASS,
               FOCUS_RING,
-              'grid size-6 shrink-0 cursor-grab place-items-center rounded-[7px] border border-line bg-sunken text-fg-3 active:cursor-grabbing'
+              'grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded-[7px] border border-line bg-sunken text-fg-3 active:cursor-grabbing'
             )}
           >
             <GripVertical size={13} aria-hidden="true" />

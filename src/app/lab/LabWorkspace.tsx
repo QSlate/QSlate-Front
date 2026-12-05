@@ -3,6 +3,7 @@
 import { Terminal } from 'lucide-react';
 
 import { useHasBacktests } from '@/entities/backtest';
+import { useDashboards, useDashboardStore } from '@/features/customize-lab';
 import { useLabStore } from '@/features/lab-state';
 import { useBacktest } from '@/features/run-backtest';
 import { IconButton, Tooltip } from '@/shared/ui';
@@ -20,6 +21,7 @@ import {
   WinRateWidget,
 } from '@/widgets/backtest-results';
 import {
+  CreateWidgetButton,
   CustomizeDashboardButton,
   DashboardTabs,
   LabDashboard,
@@ -47,10 +49,15 @@ const WIDGET_COMPONENTS: WidgetComponents = {
 export function LabWorkspace() {
   const isLogsOpen = useLabStore((state) => state.isExecutionLogsOpen);
   const toggleLogs = useLabStore((state) => state.toggleExecutionLogs);
+  const dashboards = useDashboards();
+  const editing = useDashboardStore((state) => state.draft !== null);
   const hasBacktests = useHasBacktests();
   const { status, result } = useBacktest();
   const firstRun =
-    hasBacktests.data === false && status === 'idle' && result === null;
+    dashboards.data?.length === 0 &&
+    hasBacktests.data === false &&
+    status === 'idle' &&
+    result === null;
 
   return (
     <>
@@ -69,14 +76,15 @@ export function LabWorkspace() {
                 />
               )}
             </Tooltip>
-            {firstRun ? null : <CustomizeDashboardButton />}
+            <CreateWidgetButton />
+            <CustomizeDashboardButton />
           </>
         }
       >
         <RunComposer />
       </LabHeader>
       <RunComposerHint />
-      {firstRun ? (
+      {firstRun && !editing ? (
         <LabWelcome />
       ) : (
         <>

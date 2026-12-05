@@ -3,9 +3,11 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { LabWidgetType } from '@/entities/widget';
 import { useHydratedStore } from '@/shared/lib/store';
 
 import {
+  addDashboardWidget,
   type DashboardLayout,
   DEFAULT_DASHBOARD_LAYOUT,
   sanitizeDashboardLayout,
@@ -21,11 +23,17 @@ interface DashboardState {
   /** Dashboard shown in the Lab (server id or null for the local one). */
   readonly activeId: string | null;
   /** Edit session: the draft being arranged, null outside edit mode. */
+  readonly editBase: DashboardLayout | null;
   readonly draft: DashboardLayout | null;
   readonly catalogOpen: boolean;
   setActive: (id: string | null) => void;
   saveLayout: (key: string, layout: DashboardLayout) => void;
   forgetLayout: (key: string) => void;
+  placeWidget: (
+    key: string,
+    type: LabWidgetType,
+    editingTarget: boolean
+  ) => void;
   startEditing: (current: DashboardLayout) => void;
   updateDraft: (layout: DashboardLayout) => void;
   stopEditing: () => void;
@@ -47,22 +55,39 @@ export const useDashboardStore = create<DashboardState>()(
     (set) => ({
       layouts: {},
       activeId: null,
+      editBase: null,
       draft: null,
       catalogOpen: false,
       setActive: (activeId) =>
-        set({ activeId, draft: null, catalogOpen: false }),
+        set({ activeId, editBase: null, draft: null, catalogOpen: false }),
       saveLayout: (key, layout) =>
         set((state) => ({ layouts: { ...state.layouts, [key]: layout } })),
+      placeWidget: (key, type, editingTarget) =>
+        set((state) => ({
+          layouts: {
+            ...state.layouts,
+            [key]: addDashboardWidget(layoutFor(state.layouts, key), type),
+          },
+          editBase:
+            editingTarget && state.editBase
+              ? addDashboardWidget(state.editBase, type)
+              : state.editBase,
+          draft:
+            editingTarget && state.draft
+              ? addDashboardWidget(state.draft, type)
+              : state.draft,
+        })),
       forgetLayout: (key) =>
         set((state) => {
           const layouts = { ...state.layouts };
           delete layouts[key];
           return { layouts };
         }),
-      startEditing: (current) => set({ draft: current }),
+      startEditing: (current) => set({ editBase: current, draft: current }),
       updateDraft: (layout) =>
         set((state) => (state.draft === null ? state : { draft: layout })),
-      stopEditing: () => set({ draft: null, catalogOpen: false }),
+      stopEditing: () =>
+        set({ editBase: null, draft: null, catalogOpen: false }),
       setCatalogOpen: (catalogOpen) => set({ catalogOpen }),
     }),
     {

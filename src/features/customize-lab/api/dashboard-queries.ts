@@ -2,20 +2,26 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useAuthStore } from '@/entities/user';
 import { apiClient, ApiError, type DashboardSummary } from '@/shared/api';
+
+import type { DashboardLayout } from '../model/dashboard-layout';
+import { customKeys, syncFormulaMembership } from './custom-widgets';
 
 const DASHBOARD_LIST_LIMIT = 50;
 export const DEFAULT_DASHBOARD_TITLE = 'Mon dashboard';
 
 export const dashboardKeys = {
   all: ['dashboards'] as const,
-  list: () => [...dashboardKeys.all, 'list'] as const,
+  list: (owner: number | undefined) =>
+    [...dashboardKeys.all, 'list', owner] as const,
 };
 
 /** The user's dashboards (tabs), oldest first. */
 export function useDashboards() {
+  const owner = useAuthStore((state) => state.user?.id);
   return useQuery({
-    queryKey: dashboardKeys.list(),
+    queryKey: dashboardKeys.list(owner),
     queryFn: async (): Promise<readonly DashboardSummary[]> => {
       const page = await apiClient.getDashboards({
         limit: DASHBOARD_LIST_LIMIT,
@@ -39,7 +45,8 @@ export class DashboardConflictError extends Error {
  * Server-side widget instances keep their rectangles.
  */
 export async function saveDashboardLayout(
-  dashboard: DashboardSummary
+  dashboard: DashboardSummary,
+  changes?: { before: DashboardLayout; after: DashboardLayout }
 ): Promise<DashboardSummary> {
   const current = await apiClient.getDashboard(dashboard.id);
   try {
@@ -47,6 +54,8 @@ export async function saveDashboardLayout(
       revision: dashboard.revision,
       items: current.layout ?? [],
     });
+    if (changes)
+      await syncFormulaMembership(current, changes.before, changes.after);
     return saved;
   } catch (error) {
     if (error instanceof ApiError && error.statusCode === 409) {
@@ -58,9 +67,10 @@ export async function saveDashboardLayout(
 
 /** Create, rename, duplicate, delete and save, refreshing the tab list. */
 export function useDashboardActions() {
+  const owner = useAuthStore((state) => state.user?.id);
   const queryClient = useQueryClient();
   const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
+    queryClient.invalidateQueries({ queryKey: dashboardKeys.list(owner) });
   const create = useMutation({
     mutationFn: (title: string) => apiClient.createDashboard({ title }),
     onSettled: refresh,
@@ -84,8 +94,35 @@ export function useDashboardActions() {
     onSettled: refresh,
   });
   const save = useMutation({
-    mutationFn: saveDashboardLayout,
-    onSettled: refresh,
+    mutationFn: async ({
+      dashboard,
+      before,
+      after,
+    }: {
+      dashboard: DashboardSummary | null;
+      before: DashboardLayout;
+      after: DashboardLayout;
+    }): Promise<DashboardSummary> => {
+      if (dashboard) return saveDashboardLayout(dashboard, { before, after });
+      const created = await apiClient.createDashboard({
+        title: DEFAULT_DASHBOARD_TITLE,
+      });
+      // Make retries target this dashboard even if attaching a catalogue item fails.
+      queryClient.setQueryData<readonly DashboardSummary[]>(
+        dashboardKeys.list(owner),
+        (items) => [...(items ?? []), created]
+      );
+      await syncFormulaMembership(created, [], after);
+      return created;
+    },
+    onSettled: async () => {
+      await Promise.all([
+        refresh(),
+        queryClient.invalidateQueries({
+          queryKey: customKeys.instances(owner),
+        }),
+      ]);
+    },
   });
   return { create, rename, duplicate, remove, save };
 }
