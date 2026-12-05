@@ -3,7 +3,6 @@
 import {
   type KeyboardEvent,
   type PointerEvent,
-  type ReactNode,
   useId,
   useMemo,
   useState,
@@ -40,6 +39,8 @@ interface TimeSeriesChartProps {
   readonly tooltip: (point: SeriesPoint) => readonly TooltipRow[];
   /** Times (Unix seconds) to mark on the line, e.g. trade entries. */
   readonly markers?: readonly number[] | undefined;
+  /** Id of the text summarising the chart. */
+  readonly describedBy?: string | undefined;
 }
 
 const PAD = { left: 58, right: 10, top: 10, bottom: 22 } as const;
@@ -66,6 +67,7 @@ export function TimeSeriesChart({
   formatAxis,
   tooltip,
   markers = [],
+  describedBy,
 }: TimeSeriesChartProps) {
   const gradientId = useId();
   const areaId = useId();
@@ -166,7 +168,10 @@ export function TimeSeriesChart({
     <div
       ref={ref}
       tabIndex={0}
-      aria-label={`${label}. Flèches gauche et droite pour parcourir les points.`}
+      role="group"
+      aria-roledescription="graphique"
+      aria-label={`${label}. Flèches gauche et droite pour parcourir les points, Début et Fin pour les extrémités.`}
+      aria-describedby={describedBy}
       onPointerMove={onPointerMove}
       onPointerLeave={() => setHover(null)}
       onKeyDown={onKeyDown}
@@ -307,45 +312,6 @@ export function TimeSeriesChart({
           ))}
         </div>
       ) : null}
-    </div>
-  );
-}
-
-interface ChartDataTableProps {
-  readonly caption: string;
-  readonly headers: readonly string[];
-  readonly rows: readonly (readonly ReactNode[])[];
-}
-
-/** Visually hidden table mirroring a canvas/SVG chart for screen readers. */
-export function ChartDataTable({
-  caption,
-  headers,
-  rows,
-}: ChartDataTableProps) {
-  return (
-    <div role="region" aria-label={caption} className="sr-only">
-      <table>
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            {headers.map((header) => (
-              <th key={header} scope="col">
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr key={index}>
-              {row.map((cell, cellIndex) => (
-                <td key={cellIndex}>{cell}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

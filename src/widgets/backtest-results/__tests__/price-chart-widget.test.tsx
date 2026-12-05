@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type BacktestResult, EMPTY_METRICS } from '@/entities/backtest';
@@ -107,5 +107,98 @@ describe('PriceChartWidget', () => {
       screen.getByRole('region', { name: /Prix mensuels de ETH \/ USDT/ })
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '1 mois' })).toBeTruthy();
+  });
+
+  it('lets keyboard users walk through the candles', async () => {
+    withRun(RESULT);
+    vi.spyOn(apiClient, 'getMarketSymbols').mockResolvedValue({
+      items: [
+        {
+          symbol: 'ETH/USDT@1h',
+          name: 'Ether',
+          dataset_id: 'public-eth',
+          version_id: 'v2',
+          resolution: '1h',
+          live: false,
+        },
+      ],
+    });
+    const candle = (offset: number, close: string) => ({
+      time: new Date((START + offset * HOUR) * 1_000).toISOString(),
+      open: '100',
+      high: '110',
+      low: '95',
+      close,
+      volume: '12',
+    });
+    vi.spyOn(apiClient, 'getMarketHistory').mockResolvedValue({
+      symbol: 'ETH/USDT',
+      resolution: '1h',
+      items: [candle(0, '101'), candle(1, '102'), candle(2, '103')],
+      next_cursor: null,
+    });
+    renderWithQuery(<PriceChartWidget />);
+
+    const chart = await screen.findByRole('group', {
+      name: /Bougies de ETH \/ USDT/,
+    });
+    expect(
+      document.getElementById(chart.getAttribute('aria-describedby') ?? '')
+        ?.textContent
+    ).toMatch(/^3 bougies du 01 janv\. 2025/u);
+    const live = () =>
+      chart.querySelector('[aria-live="polite"]')?.textContent ?? '';
+
+    fireEvent.keyDown(chart, { key: 'ArrowLeft' });
+    expect(live()).toMatch(/clôture 103/u);
+    fireEvent.keyDown(chart, { key: 'ArrowLeft' });
+    expect(live()).toMatch(/clôture 102/u);
+    fireEvent.keyDown(chart, { key: 'Home' });
+    expect(live()).toMatch(/clôture 101/u);
+    fireEvent.keyDown(chart, { key: 'PageDown' });
+    expect(live()).toMatch(/clôture 103/u);
+    fireEvent.keyDown(chart, { key: 'Escape' });
+    expect(live()).toBe('');
+  });
+
+  it('switches the price chart to its monthly data', async () => {
+    withRun(RESULT);
+    vi.spyOn(apiClient, 'getMarketSymbols').mockResolvedValue({
+      items: [
+        {
+          symbol: 'ETH/USDT@1h',
+          name: 'Ether',
+          dataset_id: 'public-eth',
+          version_id: 'v2',
+          resolution: '1h',
+          live: false,
+        },
+      ],
+    });
+    vi.spyOn(apiClient, 'getMarketHistory').mockResolvedValue({
+      symbol: 'ETH/USDT',
+      resolution: '1h',
+      items: [
+        {
+          time: new Date(START * 1_000).toISOString(),
+          open: '100',
+          high: '110',
+          low: '95',
+          close: '105',
+          volume: '12',
+        },
+      ],
+      next_cursor: null,
+    });
+    renderWithQuery(<PriceChartWidget />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Données' }));
+
+    expect(screen.queryByRole('group', { name: /Bougies/ })).toBeNull();
+    expect(
+      screen.getByRole('region', { name: /Prix mensuels de ETH \/ USDT/ })
+        .className
+    ).not.toContain('sr-only');
+    expect(screen.getByRole('rowheader', { name: 'Janv. 2025' })).toBeTruthy();
   });
 });

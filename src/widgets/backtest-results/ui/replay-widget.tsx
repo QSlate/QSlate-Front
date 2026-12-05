@@ -32,6 +32,7 @@ import {
 } from '@/entities/dataset';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
 import {
+  ChartDataTable,
   iconButtonClassName,
   InfoTip,
   Kbd,
@@ -70,7 +71,6 @@ import {
   ResultSkeleton,
   ResultUnavailable,
 } from './result-states';
-import { ChartDataTable } from './time-series-chart';
 
 const ReplayChartCanvas = dynamic(
   () => import('./replay-chart-canvas').then((mod) => mod.ReplayChartCanvas),

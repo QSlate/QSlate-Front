@@ -21,6 +21,8 @@ export interface PriceChartCanvasProps {
   readonly spanSeconds: number | null;
   /** Candle under the crosshair (null when the pointer leaves). */
   readonly onHover: (candle: Candle | null) => void;
+  /** Candle picked with the keyboard: the crosshair moves onto it. */
+  readonly focusTime?: number | null | undefined;
 }
 
 function showSpan(
@@ -41,6 +43,21 @@ function showSpan(
   });
 }
 
+/** Scrolls the visible window, keeping its width, so `time` shows. */
+function keepInView(chart: IChartApi, time: number) {
+  const range = chart.timeScale().getVisibleRange();
+  if (!range) return;
+  const from = Number(range.from);
+  const to = Number(range.to);
+  if (time >= from && time <= to) return;
+  const width = to - from;
+  const start = time < from ? time : time - width;
+  chart.timeScale().setVisibleRange({
+    from: start as UTCTimestamp,
+    to: (start + width) as UTCTimestamp,
+  });
+}
+
 /**
  * Candlesticks with volume and trade markers over the whole run. Browser
  * only: load it through `next/dynamic` with `ssr: false`.
@@ -50,6 +67,7 @@ export function PriceChartCanvas({
   markers,
   spanSeconds,
   onHover,
+  focusTime = null,
 }: PriceChartCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<CandlestickChart | null>(null);
@@ -111,6 +129,25 @@ export function PriceChartCanvas({
     const handle = chartRef.current;
     if (handle) showSpan(handle.chart, candles, spanSeconds);
   }, [candles, spanSeconds]);
+
+  useEffect(() => {
+    const handle = chartRef.current;
+    if (!handle) return;
+    const candle =
+      focusTime === null
+        ? undefined
+        : candles.find((item) => item.time === focusTime);
+    if (!candle) {
+      handle.chart.clearCrosshairPosition();
+      return;
+    }
+    keepInView(handle.chart, candle.time);
+    handle.chart.setCrosshairPosition(
+      candle.close,
+      candle.time as UTCTimestamp,
+      handle.candles
+    );
+  }, [candles, focusTime]);
 
   return (
     <div
