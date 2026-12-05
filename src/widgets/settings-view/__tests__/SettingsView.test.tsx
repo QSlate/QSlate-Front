@@ -2,7 +2,6 @@
 import {
   cleanup,
   fireEvent,
-  render,
   screen,
   waitFor,
   within,
@@ -18,7 +17,9 @@ import {
 } from 'vitest';
 
 import { useUserStore } from '@/entities/user';
+import { useLabStore } from '@/features/lab-state';
 import { apiClient } from '@/shared/api';
+import { renderWithQuery } from '@/shared/lib/test';
 import { AppearanceProvider } from '@/shared/theme';
 
 import { SettingsView } from '../ui/SettingsView';
@@ -54,7 +55,7 @@ afterEach(() => {
 });
 
 function renderView() {
-  return render(
+  return renderWithQuery(
     <AppearanceProvider value={{ theme: 'dark', colorblindMode: 'none' }}>
       <SettingsView />
     </AppearanceProvider>
@@ -82,23 +83,24 @@ describe('SettingsView', () => {
     setTheme.mockRestore();
   });
 
-  it('creates a key and shows its secret once', async () => {
-    const create = vi
-      .spyOn(apiClient, 'createApiKey')
-      .mockResolvedValue({ key: KEY, secret: 'qs_secret' });
+  it('reports a revoked key through the lab toast', async () => {
+    vi.spyOn(apiClient, 'revokeApiKey').mockResolvedValue(undefined);
+    useLabStore.getState().clearToast();
     renderView();
-    fireEvent.click(screen.getByRole('button', { name: 'Nouvelle clé' }));
-    const dialog = screen.getByRole('dialog');
-    fireEvent.change(within(dialog).getByRole('textbox'), {
-      target: { value: 'Laptop' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Créer la clé' }));
-    await waitFor(() =>
-      expect(create).toHaveBeenCalledWith({
-        name: 'Laptop',
-        expires_in_days: 90,
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Révoquer CI runner' })
+    );
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: 'Révoquer',
       })
     );
-    expect(await screen.findByText('qs_secret')).toBeTruthy();
+
+    await waitFor(() =>
+      expect(useLabStore.getState().toast?.message).toBe(
+        'Clé « CI runner » révoquée'
+      )
+    );
   });
 });
