@@ -1,6 +1,12 @@
 'use client';
 
-import { skipToken, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  skipToken,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { useAuthStore } from '@/entities/user';
 import {
@@ -11,6 +17,7 @@ import {
 import {
   apiClient,
   type CustomWidget,
+  type CustomWidgetInput,
   type Dashboard,
   type DashboardWidgetInstance,
   type InstalledWidget,
@@ -88,6 +95,20 @@ export function useCustomWidgetSources(
       queryFn: () => apiClient.getCustomWidget(id),
     })),
     combine: combineSources,
+  });
+}
+
+/** Saves a new custom widget and refreshes "Mes widgets". */
+export function useCreateCustomWidget() {
+  const owner = useAuthStore((state) => state.user?.id);
+  const cache = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CustomWidgetInput) =>
+      apiClient.createCustomWidget(input),
+    onSuccess: (widget) => {
+      cache.setQueryData(customKeys.widget(owner, widget.id), widget);
+      return cache.invalidateQueries({ queryKey: customKeys.list(owner) });
+    },
   });
 }
 
