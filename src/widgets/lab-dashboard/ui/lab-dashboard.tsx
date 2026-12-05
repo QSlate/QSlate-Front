@@ -1,15 +1,19 @@
 'use client';
 
 import { LayoutDashboard, LayoutGrid, Plus } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import { customWidgetType } from '@/entities/widget';
+import { useIndicatorStore } from '@/features/chart-indicators';
 import {
+  DeleteCustomWidgetDialog,
   formulaInstances,
   useCustomWidgets,
   useDashboardInstances,
   useDashboardStore,
 } from '@/features/customize-lab';
+import { useLabStore } from '@/features/lab-state';
+import type { InstalledWidget } from '@/shared/api';
 import { cn } from '@/shared/lib/class-names';
 import { isEscapeConsumed } from '@/shared/lib/dom';
 import { Button, EmptyState, Kbd, Tooltip } from '@/shared/ui';
@@ -32,6 +36,15 @@ export function LabDashboard({ components }: LabDashboardProps) {
   const instances = useDashboardInstances(editor.active?.id);
   const exit = useExitEditMode(editor);
   const { request: requestExit, confirming } = exit;
+  const [deleting, setDeleting] = useState<InstalledWidget | null>(null);
+  const removeFormulaLayers = useIndicatorStore((state) => state.removeFormula);
+  const showToast = useLabStore((state) => state.showToast);
+
+  const handleDeleted = (widget: InstalledWidget) => {
+    removeFormulaLayers(widget.id);
+    setDeleting(null);
+    showToast(`« ${widget.name} » supprimé`, 'success');
+  };
 
   useEffect(() => {
     if (!editing) return;
@@ -147,10 +160,18 @@ export function LabDashboard({ components }: LabDashboardProps) {
         onClose={editor.closeCatalog}
         placed={layout.map((item) => item.i)}
         onAdd={editor.add}
+        onDelete={setDeleting}
         customWidgets={catalog.data}
         catalogError={catalog.isError}
         catalogLoading={catalog.isLoading}
       />
+      {deleting ? (
+        <DeleteCustomWidgetDialog
+          widget={deleting}
+          onDeleted={handleDeleted}
+          onClose={() => setDeleting(null)}
+        />
+      ) : null}
     </section>
   );
 }

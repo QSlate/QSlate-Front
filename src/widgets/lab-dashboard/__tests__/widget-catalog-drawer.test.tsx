@@ -40,6 +40,45 @@ describe('WidgetCatalogDrawer', () => {
     expect(onAdd).toHaveBeenCalledWith('price-chart');
   });
 
+  it('asks to delete a custom widget only when deletion is offered', () => {
+    const widget = {
+      id: 'w1',
+      version_id: 'v1',
+      kind: 'custom' as const,
+      name: 'Amplitude',
+      language: 'python',
+      created_at: '',
+      updated_at: '',
+    };
+    const onDelete = vi.fn();
+    const { rerender } = render(
+      <WidgetCatalogDrawer
+        open
+        onClose={vi.fn()}
+        placed={[]}
+        onAdd={vi.fn()}
+        customWidgets={[widget]}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Supprimer Amplitude' })
+    ).toBeNull();
+    rerender(
+      <WidgetCatalogDrawer
+        open
+        onClose={vi.fn()}
+        placed={[]}
+        onAdd={vi.fn()}
+        customWidgets={[widget]}
+        onDelete={onDelete}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Supprimer Amplitude' })
+    );
+    expect(onDelete).toHaveBeenCalledWith(widget);
+  });
+
   it('keeps the full description in a tooltip', () => {
     render(
       <WidgetCatalogDrawer open onClose={vi.fn()} placed={[]} onAdd={vi.fn()} />

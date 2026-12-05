@@ -6,6 +6,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from '@testing-library/react';
 import {
   afterAll,
@@ -17,7 +18,13 @@ import {
   vi,
 } from 'vitest';
 
-import { useDashboardStore } from '@/features/customize-lab';
+import { customWidgetType } from '@/entities/widget';
+import { useIndicatorStore } from '@/features/chart-indicators';
+import {
+  addDashboardWidget,
+  useDashboardStore,
+} from '@/features/customize-lab';
+import { useLabStore } from '@/features/lab-state';
 import { apiClient } from '@/shared/api';
 import { createTestQueryClient } from '@/shared/lib/test';
 
@@ -163,5 +170,53 @@ describe('LabDashboard edit mode', () => {
     fireEvent.click(toggle());
     unmount();
     expect(useDashboardStore.getState().draft).toBeNull();
+  });
+});
+
+describe('LabDashboard custom widget deletion', () => {
+  it('deletes a custom widget from the catalog and clears it everywhere', async () => {
+    vi.spyOn(apiClient, 'getCustomWidgets').mockResolvedValue({
+      items: [
+        {
+          id: 'w1',
+          version_id: 'v1',
+          kind: 'custom',
+          name: 'Amplitude',
+          language: 'python',
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+    });
+    const remove = vi
+      .spyOn(apiClient, 'deleteCustomWidget')
+      .mockResolvedValue();
+    useIndicatorStore.getState().reset();
+    useIndicatorStore.getState().addFormula('w1', 'Amplitude');
+    renderLab();
+    fireEvent.click(toggle());
+    act(() =>
+      useDashboardStore
+        .getState()
+        .updateDraft(addDashboardWidget([], customWidgetType('w1')))
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ajouter un widget' }));
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Supprimer Amplitude' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+
+    await waitFor(() =>
+      expect(useLabStore.getState().toast?.message).toBe(
+        '« Amplitude » supprimé'
+      )
+    );
+    expect(remove).toHaveBeenCalledWith('w1');
+    expect(useDashboardStore.getState().draft).toEqual([]);
+    expect(useIndicatorStore.getState().indicators).toEqual([]);
+    expect(
+      screen.queryByRole('dialog', { name: 'Supprimer ce widget ?' })
+    ).toBeNull();
   });
 });
