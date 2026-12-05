@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { RiskDisclaimerNotice } from '@/entities/legal';
 import { Toast } from '@/features/lab-state';
 import { BacktestProvider } from '@/features/run-backtest';
+import { ConnectionBanner } from '@/shared/ui';
 import { ExecutionLogsConsole } from '@/widgets/execution-logs';
 import { LabRail } from '@/widgets/lab-frame';
 
@@ -13,7 +14,8 @@ interface LabLayoutProps {
 /**
  * Single frame for every /lab route: the backtest state, icon rail and
  * global overlays mount once and survive client-side navigation. The AMF
- * risk warning stays anchored under every page. Access is
+ * risk warning stays anchored under every page and the connection banner
+ * floats above it when the network drops. Access is
  * guarded by the middleware (redirect to /login without a valid token).
  */
 export default function LabLayout({ children }: LabLayoutProps) {
@@ -29,6 +31,7 @@ export default function LabLayout({ children }: LabLayoutProps) {
         </div>
         <ExecutionLogsConsole />
         <Toast />
+        <ConnectionBanner className="fixed bottom-16 left-[calc(50%+36px)] z-50 -translate-x-1/2" />
       </div>
     </BacktestProvider>
   );

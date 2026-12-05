@@ -5,8 +5,9 @@ import type { KeyboardEvent, ReactNode } from 'react';
 
 import type { LabWidgetDefinition } from '@/entities/widget';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
-import { IconTile, InfoTip } from '@/shared/ui';
+import { ErrorBoundary, IconTile, InfoTip } from '@/shared/ui';
 
+import { WidgetErrorFallback } from './widget-error-fallback';
 import { WidgetIcon } from './widget-icon';
 
 export const GRIP_CLASS = 'qs-widget-grip';
@@ -33,7 +34,10 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
-/** Card frame of a dashboard widget (header, tooltip, edit handles). */
+/**
+ * Card frame of a dashboard widget (header, tooltip, edit handles). Its
+ * content is isolated by an error boundary.
+ */
 export function WidgetCard({
   widget,
   editing,
@@ -105,7 +109,17 @@ export function WidgetCard({
           </button>
         ) : null}
       </header>
-      <div className="relative min-h-0 flex-1 px-3.5 pb-3">{children}</div>
+      <div className="relative min-h-0 flex-1 px-3.5 pb-3">
+        {/* A crashing widget must not take the grid down with it. */}
+        <ErrorBoundary
+          resetKey={widget.type}
+          fallback={({ reset }) => (
+            <WidgetErrorFallback title={widget.title} onRetry={reset} />
+          )}
+        >
+          {children}
+        </ErrorBoundary>
+      </div>
       {editing && sizeBadge ? (
         <span
           aria-hidden="true"

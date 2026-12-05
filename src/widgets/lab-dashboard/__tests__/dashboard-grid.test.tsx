@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, render, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -73,5 +79,41 @@ describe('DashboardGrid', () => {
         container.querySelectorAll('.react-resizable-handle-se')
       ).toHaveLength(DEFAULT_DASHBOARD_LAYOUT.length)
     );
+  });
+
+  it('isolates a crashing widget behind a retry card', () => {
+    let broken = true;
+    function Crashing(): null {
+      if (broken) throw new Error('boom');
+      return null;
+    }
+    function Healthy() {
+      return <p>Capital OK</p>;
+    }
+    // React logs caught render errors; keep the test output readable.
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(
+      <DashboardGrid
+        layout={DEFAULT_DASHBOARD_LAYOUT}
+        editing={false}
+        components={{
+          ...COMPONENTS,
+          sharpe: Crashing,
+          'capital-chart': Healthy,
+        }}
+        onChange={vi.fn()}
+        onRemove={vi.fn<(type: LabWidgetType) => void>()}
+      />
+    );
+
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('a rencontré une erreur');
+    expect(screen.getByText('Capital OK')).toBeTruthy();
+
+    broken = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByText('Capital OK')).toBeTruthy();
   });
 });
