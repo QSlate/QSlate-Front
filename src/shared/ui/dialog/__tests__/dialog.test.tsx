@@ -102,6 +102,21 @@ describe('Dialog', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('focuses the field marked data-autofocus instead of the close button', () => {
+    render(
+      <Dialog title="New key" onClose={vi.fn()}>
+        <label>
+          Name
+          <input data-autofocus />
+        </label>
+      </Dialog>
+    );
+
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: 'Name' })
+    );
+  });
+
   it('requests a controlled close on Escape or the close button', () => {
     const { dialog, onClose } = renderDialog();
 
