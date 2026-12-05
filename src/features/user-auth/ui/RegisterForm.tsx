@@ -329,7 +329,7 @@ export function RegisterForm() {
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 light:hover:text-zinc-700 transition-colors focus:outline-none"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center rounded-r-xl text-zinc-500 hover:text-zinc-300 light:hover:text-zinc-700 transition-colors"
               >
                 {showPassword ? (
                   <EyeOff className="w-4 h-4" />
@@ -399,7 +399,7 @@ export function RegisterForm() {
                 aria-label={
                   showConfirmPassword ? 'Hide password' : 'Show password'
                 }
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-zinc-500 hover:text-zinc-300 light:hover:text-zinc-700 transition-colors focus:outline-none"
+                className="absolute inset-y-0 right-0 pr-3.5 flex items-center rounded-r-xl text-zinc-500 hover:text-zinc-300 light:hover:text-zinc-700 transition-colors"
               >
                 {showConfirmPassword ? (
                   <EyeOff className="w-4 h-4" />
