@@ -1,9 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type BacktestResult, EMPTY_METRICS } from '@/entities/backtest';
+import {
+  type BacktestResult,
+  EMPTY_METRICS,
+  useReplayCursorStore,
+} from '@/entities/backtest';
 
+import { CapitalChartWidget } from '../ui/chart-widgets';
 import {
   MaxDrawdownWidget,
   NetReturnWidget,
@@ -200,5 +212,150 @@ describe('result widgets', () => {
     expect(
       screen.getByRole('group', { name: /Histogramme des trades/ })
     ).toBeTruthy();
+  });
+});
+
+describe('result widgets during a replay', () => {
+  const T0 = Date.UTC(2025, 0, 1) / 1_000;
+  const H = 3_600;
+  const REPLAYED: BacktestResult = {
+    ...RESULT,
+    metrics: {
+      ...RESULT.metrics,
+      sharpe: 1.4,
+      totalTrades: 2,
+      winRatePct: 50,
+      winningTrades: 1,
+      losingTrades: 1,
+    },
+    equity: [
+      { time: T0, equity: 10_000, drawdownPct: 0 },
+      { time: T0 + H, equity: 9_600, drawdownPct: -4 },
+      { time: T0 + 2 * H, equity: 10_200, drawdownPct: 0 },
+      { time: T0 + 3 * H, equity: 11_842, drawdownPct: 0 },
+    ],
+    trades: [
+      {
+        ...RESULT_TRADE,
+        id: 'first',
+        entryTime: T0,
+        exitTime: T0 + H,
+        exitPrice: 9,
+        pnlUsd: -40,
+        pnlPct: -4,
+        exitReason: 'Stop Loss',
+      },
+      {
+        ...RESULT_TRADE,
+        id: 'second',
+        entryTime: T0 + 2 * H,
+        exitTime: T0 + 3 * H,
+        exitPrice: 12,
+        pnlUsd: 120,
+        pnlPct: 12,
+        exitReason: 'Take Profit',
+      },
+    ],
+  };
+
+  function replayAt(time: number) {
+    act(() =>
+      useReplayCursorStore
+        .getState()
+        .publish({ backtestId: 'bt', time, playing: false })
+    );
+  }
+
+  afterEach(() => {
+    useReplayCursorStore.setState({ cursor: null, leaveCount: 0 });
+  });
+
+  it('shows the KPIs at the cursor, then the final values once left', () => {
+    withResult(REPLAYED);
+    render(
+      <>
+        <NetReturnWidget />
+        <MaxDrawdownWidget />
+        <SharpeWidget />
+        <WinRateWidget />
+      </>
+    );
+    replayAt(T0 + 2 * H);
+
+    const net = screen.getByRole('group', { name: 'Rendement net' });
+    expect(net.textContent).toContain('▲+2,0 %');
+    expect(net.textContent).toContain('+200 USD');
+    const drawdown = screen.getByRole('group', { name: 'Baisse maximale' });
+    expect(drawdown.textContent).toContain('▼−4,0 %');
+    expect(drawdown.textContent).toContain('Pire baisse jusqu’à cet instant');
+    const sharpe = screen.getByRole('group', { name: 'Ratio de Sharpe' });
+    expect(sharpe.textContent).toContain('Visible à la fin du replay');
+    expect(sharpe.textContent).not.toContain('1,40');
+    const wins = screen.getByRole('group', { name: 'Trades gagnants' });
+    expect(wins.textContent).toContain('0,0 %');
+    expect(wins.textContent).toContain('0 ▲ · 1 ▼ sur 1');
+
+    act(() => useReplayCursorStore.getState().leave());
+    expect(net.textContent).toContain('▲+18,4 %');
+    expect(sharpe.textContent).toContain('1,40');
+  });
+
+  it('says so before any trade is closed', () => {
+    withResult(REPLAYED);
+    render(<WinRateWidget />);
+    replayAt(T0);
+
+    expect(
+      screen.getByRole('group', { name: 'Trades gagnants' }).textContent
+    ).toContain('Aucun trade clôturé pour l’instant');
+  });
+
+  it('lists only the trades entered so far and hides the outcome of a running one', () => {
+    withResult(REPLAYED);
+    render(<TradesTableWidget />);
+    replayAt(T0 + 2 * H);
+
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    const [running, done] = rows;
+    if (!running || !done) throw new Error('rows');
+    // Newest first, and the latest order is marked.
+    expect(running.getAttribute('aria-current')).toBe('true');
+    expect(within(running).getAllByText('En cours')).toHaveLength(2);
+    expect(running.textContent).not.toContain('Take Profit');
+    expect(running.textContent).not.toContain('12,00');
+    expect(done.textContent).toContain('Stop Loss');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gagnants' }));
+    expect(screen.getByText('Aucun trade dans cette catégorie.')).toBeTruthy();
+  });
+
+  it('tells when no trade was entered yet at the cursor', () => {
+    withResult(REPLAYED);
+    render(<TradesTableWidget />);
+    replayAt(T0 - 1);
+
+    expect(
+      screen.getByText('Aucun trade ouvert à cet instant du replay.')
+    ).toBeTruthy();
+  });
+
+  it('keeps the capital reading and table at the cursor', () => {
+    withResult(REPLAYED);
+    render(<CapitalChartWidget />);
+    replayAt(T0 + H);
+
+    const summary = screen.getByText(/^Le capital passe de/u);
+    expect(summary.textContent?.replace(/[\u00a0\u202f]/gu, ' ')).toContain(
+      'à 9 600 USD le 01 janv. 2025'
+    );
+    expect(summary.textContent).not.toContain('11');
+
+    act(() => useReplayCursorStore.getState().leave());
+    expect(
+      screen
+        .getByText(/^Le capital passe de/u)
+        .textContent?.replace(/[\u00a0\u202f]/gu, ' ')
+    ).toContain('à 11 842 USD');
   });
 });

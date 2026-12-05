@@ -22,6 +22,7 @@ import {
   formatUsd,
   MONTH_LABELS,
 } from '../model/format';
+import { useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
 import { ChartDataView } from './chart-data-view';
 import {
@@ -80,6 +81,9 @@ function monthName(seconds: number): string {
 
 function CapitalChart({ result }: { readonly result: BacktestResult }) {
   const { equity, trades } = result;
+  const moment = useReplayMoment(result);
+  // During a replay the reading and the table stop at the cursor too.
+  const seen = moment ? equity.slice(0, moment.snapshot.equityCount) : equity;
   const start = equity[0]?.equity ?? null;
   const points = useMemo<SeriesPoint[]>(
     () => equity.map((point) => ({ time: point.time, value: point.equity })),
@@ -97,11 +101,11 @@ function CapitalChart({ result }: { readonly result: BacktestResult }) {
   return (
     <ChartDataView
       label="Évolution du capital"
-      summary={capitalSummary(equity)}
+      summary={capitalSummary(seen)}
       table={{
         caption: 'Capital en fin de mois',
         headers: ['Mois', 'Capital (USD)'],
-        rows: monthEnds(equity).map((point) => [
+        rows: monthEnds(seen).map((point) => [
           monthName(point.time),
           formatAmount(point.equity),
         ]),
@@ -125,6 +129,7 @@ function CapitalChart({ result }: { readonly result: BacktestResult }) {
         <TimeSeriesChart
           label="Évolution du capital"
           describedBy={describedBy}
+          revealUntil={moment?.time ?? null}
           points={points}
           tone="brand"
           fill="below"
@@ -162,6 +167,10 @@ export function CapitalChartWidget() {
 }
 
 function DrawdownChart({ result }: { readonly result: BacktestResult }) {
+  const moment = useReplayMoment(result);
+  const seen = moment
+    ? result.equity.slice(0, moment.snapshot.equityCount)
+    : result.equity;
   const points = useMemo<SeriesPoint[]>(
     () =>
       result.equity.map((point) => ({
@@ -183,12 +192,12 @@ function DrawdownChart({ result }: { readonly result: BacktestResult }) {
   return (
     <ChartDataView
       label="Baisses dans le temps"
-      summary={drawdownSummary(result.equity)}
+      summary={drawdownSummary(seen)}
       table={{
         caption: 'Pire baisse de chaque mois',
         headers: ['Mois', 'Baisse (%)'],
         rows: Object.entries(
-          result.equity.reduce<Record<string, number>>((worst, point) => {
+          seen.reduce<Record<string, number>>((worst, point) => {
             const key = monthName(point.time);
             worst[key] = Math.min(worst[key] ?? 0, point.drawdownPct);
             return worst;
@@ -200,6 +209,7 @@ function DrawdownChart({ result }: { readonly result: BacktestResult }) {
         <TimeSeriesChart
           label="Baisses du capital depuis le précédent sommet"
           describedBy={describedBy}
+          revealUntil={moment?.time ?? null}
           points={points}
           tone="loss"
           fill="above"
