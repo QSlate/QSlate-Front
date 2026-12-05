@@ -11,6 +11,7 @@ import {
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
 import { Button, SegmentedControl } from '@/shared/ui';
 
+import { distributionSummary } from '../model/chart-summaries';
 import {
   formatDayTime,
   formatPrice,
@@ -18,6 +19,7 @@ import {
   formatSignedUsd,
 } from '../model/format';
 import { useResultView } from '../model/use-result-view';
+import { ChartDataView } from './chart-data-view';
 import {
   ResultEmpty,
   ResultError,
@@ -25,7 +27,6 @@ import {
   ResultSkeleton,
   ResultUnavailable,
 } from './result-states';
-import { ChartDataTable } from './time-series-chart';
 
 interface TradeFrameProps {
   readonly label: string;
@@ -116,110 +117,119 @@ function Histogram({ trades }: { readonly trades: readonly Trade[] }) {
   };
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
-      <div
-        aria-hidden="true"
-        className="flex flex-col justify-between font-mono text-[10.5px] leading-none text-fg-3"
-      >
-        {countTicks.map((tick) => (
-          <span key={tick} className="text-right">
-            {tick}
-          </span>
-        ))}
-      </div>
-      <div
-        role="img"
-        aria-label="Histogramme des trades par tranche de rendement (flèches gauche et droite pour parcourir)"
-        tabIndex={0}
-        onKeyDown={handleKeyDown}
-        onBlur={() => setActive(null)}
-        onPointerLeave={() => setActive(null)}
-        className={cn(
-          'relative flex min-h-0 items-end gap-[3px] rounded-sm border-b border-line',
-          FOCUS_RING
-        )}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 border-l border-dashed border-fg-3/60"
-          // Zero line: a computed position along the bins.
-          style={{ left: `${(zeroIndex / bins.length) * 100}%` }}
-        />
-        {bins.map((bin, index) => (
+    <ChartDataView
+      label="Répartition des trades"
+      summary={distributionSummary(returns, bins)}
+      table={{
+        caption: 'Nombre de trades par tranche de rendement',
+        headers: ['Rendement', 'Trades'],
+        rows: bins.map((bin) => [binLabel(bin.from, bin.to), bin.count]),
+      }}
+    >
+      {(describedBy) => (
+        <div className="grid h-full min-h-0 grid-cols-[auto_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-x-2 gap-y-1">
           <div
-            key={bin.from}
             aria-hidden="true"
-            onPointerEnter={() => setActive(index)}
-            className="flex h-full flex-1 items-end"
+            className="flex flex-col justify-between font-mono text-[10.5px] leading-none text-fg-3"
           >
-            <div
-              className={cn(
-                'w-full rounded-t-[4px] transition-opacity',
-                bin.to <= 0 ? 'bg-loss' : 'bg-gain',
-                active === null || active === index
-                  ? 'opacity-75'
-                  : 'opacity-35'
-              )}
-              // Bar height is proportional to the bin count.
-              style={{
-                height: `${Math.max(bin.count > 0 ? 3 : 0, (bin.count / peak) * 100)}%`,
-              }}
-            />
+            {countTicks.map((tick) => (
+              <span key={tick} className="text-right">
+                {tick}
+              </span>
+            ))}
           </div>
-        ))}
-        {activeBin && active !== null ? (
           <div
-            role="status"
-            className="pointer-events-none absolute top-1 z-[3] whitespace-nowrap rounded-[11px] border border-line-strong bg-[color-mix(in_srgb,var(--raised)_88%,transparent)] px-[11px] py-[7px] text-[11.5px] shadow-[var(--shadow-2)] backdrop-blur-[10px]"
-            // Follows the hovered bar: a computed position.
-            style={
-              active < bins.length / 2
-                ? { left: `${((active + 1) / bins.length) * 100}%` }
-                : { right: `${(1 - active / bins.length) * 100}%` }
-            }
-          >
-            <div className="font-mono text-[10.5px] text-fg-3">
-              {edgeLabel(activeBin.from)} → {edgeLabel(activeBin.to)}
-            </div>
-            <b className="font-mono font-semibold text-fg">
-              {tradesLabel(activeBin.count)}
-            </b>
-          </div>
-        ) : null}
-      </div>
-      <span aria-hidden="true" />
-      <div
-        aria-hidden="true"
-        className="relative h-3.5 font-mono text-[10.5px] leading-none text-fg-3"
-      >
-        {labelledEdges(bins.length, zeroIndex).map((edge) => (
-          <span
-            key={edge}
+            role="group"
+            aria-roledescription="graphique"
+            aria-label="Histogramme des trades par tranche de rendement. Flèches gauche et droite pour parcourir les tranches."
+            aria-describedby={describedBy}
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            onBlur={() => setActive(null)}
+            onPointerLeave={() => setActive(null)}
             className={cn(
-              'absolute top-0 whitespace-nowrap',
-              edge === 0
-                ? 'left-0'
-                : edge === bins.length
-                  ? 'right-0'
-                  : '-translate-x-1/2'
+              'relative flex min-h-0 items-end gap-[3px] rounded-sm border-b border-line',
+              FOCUS_RING
             )}
-            // Bin edge position along the axis.
-            style={
-              edge === 0 || edge === bins.length
-                ? undefined
-                : { left: `${(edge / bins.length) * 100}%` }
-            }
           >
-            {edgeLabel(edgeValue(edge))}
-          </span>
-        ))}
-      </div>
-      <ChartDataTable
-        caption="Nombre de trades par tranche de rendement"
-        headers={['Rendement', 'Trades']}
-        rows={bins.map((bin) => [binLabel(bin.from, bin.to), bin.count])}
-      />
-    </div>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 border-l border-dashed border-fg-3/60"
+              // Zero line: a computed position along the bins.
+              style={{ left: `${(zeroIndex / bins.length) * 100}%` }}
+            />
+            {bins.map((bin, index) => (
+              <div
+                key={bin.from}
+                aria-hidden="true"
+                onPointerEnter={() => setActive(index)}
+                className="flex h-full flex-1 items-end"
+              >
+                <div
+                  className={cn(
+                    'w-full rounded-t-[4px] transition-opacity',
+                    bin.to <= 0 ? 'bg-loss' : 'bg-gain',
+                    active === null || active === index
+                      ? 'opacity-75'
+                      : 'opacity-35'
+                  )}
+                  // Bar height is proportional to the bin count.
+                  style={{
+                    height: `${Math.max(bin.count > 0 ? 3 : 0, (bin.count / peak) * 100)}%`,
+                  }}
+                />
+              </div>
+            ))}
+            {activeBin && active !== null ? (
+              <div
+                role="status"
+                className="pointer-events-none absolute top-1 z-[3] whitespace-nowrap rounded-[11px] border border-line-strong bg-[color-mix(in_srgb,var(--raised)_88%,transparent)] px-[11px] py-[7px] text-[11.5px] shadow-[var(--shadow-2)] backdrop-blur-[10px]"
+                // Follows the hovered bar: a computed position.
+                style={
+                  active < bins.length / 2
+                    ? { left: `${((active + 1) / bins.length) * 100}%` }
+                    : { right: `${(1 - active / bins.length) * 100}%` }
+                }
+              >
+                <div className="font-mono text-[10.5px] text-fg-3">
+                  {edgeLabel(activeBin.from)} → {edgeLabel(activeBin.to)}
+                </div>
+                <b className="font-mono font-semibold text-fg">
+                  {tradesLabel(activeBin.count)}
+                </b>
+              </div>
+            ) : null}
+          </div>
+          <span aria-hidden="true" />
+          <div
+            aria-hidden="true"
+            className="relative h-3.5 font-mono text-[10.5px] leading-none text-fg-3"
+          >
+            {labelledEdges(bins.length, zeroIndex).map((edge) => (
+              <span
+                key={edge}
+                className={cn(
+                  'absolute top-0 whitespace-nowrap',
+                  edge === 0
+                    ? 'left-0'
+                    : edge === bins.length
+                      ? 'right-0'
+                      : '-translate-x-1/2'
+                )}
+                // Bin edge position along the axis.
+                style={
+                  edge === 0 || edge === bins.length
+                    ? undefined
+                    : { left: `${(edge / bins.length) * 100}%` }
+                }
+              >
+                {edgeLabel(edgeValue(edge))}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </ChartDataView>
   );
 }
 

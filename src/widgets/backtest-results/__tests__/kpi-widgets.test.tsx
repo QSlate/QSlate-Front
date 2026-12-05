@@ -163,7 +163,42 @@ describe('result widgets', () => {
     expect(screen.getAllByText('0').length).toBeGreaterThan(1);
     expect(screen.getByText('+10 %')).toBeTruthy();
     expect(screen.getByText('−10 %')).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole('img'), { key: 'ArrowRight' });
+    const chart = screen.getByRole('group', {
+      name: /Histogramme des trades/,
+    });
+    expect(
+      document.getElementById(chart.getAttribute('aria-describedby') ?? '')
+        ?.textContent
+    ).toBe(
+      '3 trades : 2 gagnants, 1 perdant. Meilleur : +10,0 %, pire : −10,0 %. Tranche la plus fréquente : −10,0 % à 0,0 % (1).'
+    );
+    fireEvent.keyDown(chart, { key: 'ArrowRight' });
     expect(screen.getByRole('status').textContent).toMatch(/1 trade$/u);
+  });
+
+  it('switches the trade distribution to a visible data table', () => {
+    withResult({
+      ...RESULT,
+      trades: [
+        { ...RESULT_TRADE, id: 'a', pnlPct: 10 },
+        { ...RESULT_TRADE, id: 'b', pnlPct: -10 },
+      ],
+    });
+    render(<TradeDistributionWidget />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Données' }));
+
+    expect(screen.queryByRole('group', { name: /Histogramme/ })).toBeNull();
+    const region = screen.getByRole('region', {
+      name: 'Nombre de trades par tranche de rendement',
+    });
+    expect(region.className).not.toContain('sr-only');
+    expect(
+      screen.getAllByRole('rowheader').map((cell) => cell.textContent)
+    ).toContain('-10,0 à 0,0 %');
+    fireEvent.click(screen.getByRole('button', { name: 'Graphique' }));
+    expect(
+      screen.getByRole('group', { name: /Histogramme des trades/ })
+    ).toBeTruthy();
   });
 });

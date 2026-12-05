@@ -12,10 +12,12 @@ import {
 } from '@/entities/dataset';
 import { SegmentedControl } from '@/shared/ui';
 
+import { priceSummary } from '../model/chart-summaries';
 import { formatAmount, formatPrice, MONTH_LABELS } from '../model/format';
 import { tradeMarkers } from '../model/price-markers';
 import { runRange, useRunDataset } from '../model/run-dataset';
 import { useResultView } from '../model/use-result-view';
+import { ChartDataView } from './chart-data-view';
 import { OhlcLegend } from './ohlc-legend';
 import {
   ResultEmpty,
@@ -24,7 +26,6 @@ import {
   ResultSkeleton,
   ResultUnavailable,
 } from './result-states';
-import { ChartDataTable } from './time-series-chart';
 
 const PriceChartCanvas = dynamic(
   () => import('./price-chart-canvas').then((mod) => mod.PriceChartCanvas),
@@ -122,56 +123,68 @@ function PriceChart({ result, dataset }: PriceChartProps) {
     SPANS.find((option) => option.value === span)?.seconds ?? null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11.5px] text-fg-3">
-        <span className="min-w-0 truncate font-medium text-fg-2">
-          {formatDatasetLabel(dataset)}
-        </span>
-        {markers.length > 0 ? (
-          <span aria-hidden="true" className="flex items-center gap-2">
-            <span className="text-gain">▲ achat</span>
-            <span className="text-loss">▼ vente</span>
-          </span>
-        ) : null}
-        {query.data?.truncated ? (
-          <span>Période tronquée aux premières bougies</span>
-        ) : null}
-        <SegmentedControl
-          label="Période affichée"
-          size="sm"
-          mono
-          className="ml-auto"
-          options={SPANS.map(({ value, label, ariaLabel }) => ({
-            value,
-            label,
-            ariaLabel,
-          }))}
-          value={span}
-          onValueChange={setSpan}
-        />
-      </div>
-      <div className="relative min-h-0 flex-1">
-        <PriceChartCanvas
-          candles={candles}
-          markers={markers}
-          spanSeconds={spanSeconds}
-          onHover={setHovered}
-        />
-        {legendCandle ? <OhlcLegend candle={legendCandle} /> : null}
-      </div>
-      <ChartDataTable
-        caption={`Prix mensuels de ${formatDatasetLabel(dataset)} : ouverture, plus haut, plus bas, clôture et volume`}
-        headers={[
+    <ChartDataView
+      label="Graphique de prix"
+      summary={priceSummary(candles)}
+      table={{
+        caption: `Prix mensuels de ${formatDatasetLabel(dataset)} : ouverture, plus haut, plus bas, clôture et volume`,
+        headers: [
           'Mois',
           'Ouverture',
           'Plus haut',
           'Plus bas',
           'Clôture',
           'Volume',
-        ]}
-        rows={monthlyRows(candles)}
-      />
-    </div>
+        ],
+        rows: monthlyRows(candles),
+      }}
+      toolbar={
+        <>
+          <span className="min-w-0 truncate font-medium text-fg-2">
+            {formatDatasetLabel(dataset)}
+          </span>
+          {markers.length > 0 ? (
+            <span aria-hidden="true" className="flex items-center gap-2">
+              <span className="text-gain">▲ achat</span>
+              <span className="text-loss">▼ vente</span>
+            </span>
+          ) : null}
+          {query.data?.truncated ? (
+            <span>Période tronquée aux premières bougies</span>
+          ) : null}
+          <SegmentedControl
+            label="Période affichée"
+            size="sm"
+            mono
+            className="ml-auto"
+            options={SPANS.map(({ value, label, ariaLabel }) => ({
+              value,
+              label,
+              ariaLabel,
+            }))}
+            value={span}
+            onValueChange={setSpan}
+          />
+        </>
+      }
+    >
+      {(describedBy) => (
+        <div
+          role="img"
+          aria-label={`Bougies de ${formatDatasetLabel(dataset)}`}
+          aria-describedby={describedBy}
+          className="absolute inset-0"
+        >
+          <PriceChartCanvas
+            candles={candles}
+            markers={markers}
+            spanSeconds={spanSeconds}
+            onHover={setHovered}
+          />
+          {legendCandle ? <OhlcLegend candle={legendCandle} /> : null}
+        </div>
+      )}
+    </ChartDataView>
   );
 }
 
