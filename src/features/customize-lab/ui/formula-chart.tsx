@@ -13,13 +13,19 @@ const date = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC',
 });
 
+interface FormulaChartProps {
+  readonly points: Curve;
+  /** Plain closing prices shown before the formula is tested. */
+  readonly reference?: boolean | undefined;
+  /** Id of the text summarising the curve (data view). */
+  readonly describedBy?: string | undefined;
+}
+
 export function FormulaChart({
   points,
   reference = false,
-}: {
-  readonly points: Curve;
-  readonly reference?: boolean;
-}) {
+  describedBy,
+}: FormulaChartProps) {
   const stroke = reference ? 'var(--fg-2)' : 'var(--a1)';
   const [cursor, setCursor] = useState<number | null>(null);
   const last = points.length - 1;
@@ -62,6 +68,7 @@ export function FormulaChart({
           viewBox="0 0 300 114"
           preserveAspectRatio="none"
           role="img"
+          aria-describedby={describedBy}
           aria-label={`${reference ? 'Cours de clôture' : 'Courbe'} de ${points.length} valeurs, minimum ${number.format(min)}, maximum ${number.format(max)}`}
           className="absolute inset-0 size-full"
         >
