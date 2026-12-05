@@ -26,6 +26,12 @@ export {
   commissionRateToPercent,
 } from './model/cost-units';
 export {
+  MAX_RECENT_DATASETS,
+  RECENT_DATASETS_STORAGE_KEY,
+  useRecentDatasetIds,
+  useRecentDatasetsStore,
+} from './model/recent-datasets-store';
+export {
   isPeriodPreset,
   MAX_PERIOD_DAYS,
   parseDay,
