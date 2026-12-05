@@ -146,7 +146,9 @@ describe('RunComposer', () => {
         .getAttribute('href')
     ).toBe('/lab/data');
     expect(
-      screen.getByRole('combobox', { name: 'Données' }).hasAttribute('disabled')
+      screen
+        .getByRole('button', { name: 'Données : Aucune donnée prête' })
+        .hasAttribute('disabled')
     ).toBe(true);
   });
 
@@ -235,7 +237,7 @@ describe('RunComposer', () => {
       })
     );
     expect(
-      screen.getByRole('option', { name: 'ETH / USDT · 1 h' })
+      screen.getByRole('button', { name: 'Données : ETH / USDT · 1 h' })
     ).toBeDefined();
 
     fireEvent.click(await launchButton());

@@ -25,6 +25,8 @@ import {
   resolveStrategy,
   useComposerSelection,
   useComposerStore,
+  useRecentDatasetIds,
+  useRecentDatasetsStore,
   validateComposerFields,
   type WarmupShortfall,
   warmupShortfall,
@@ -44,6 +46,10 @@ export interface RunComposerModel {
   readonly selection: ComposerSelection;
   readonly strategies: readonly StrategySummary[];
   readonly datasets: readonly RunDataset[];
+  /** Datasets the user picked lately, most recent first. */
+  readonly recentDatasets: readonly RunDataset[];
+  /** The dataset list is still loading. */
+  readonly datasetsLoading: boolean;
   readonly strategy: StrategySummary | null;
   readonly dataset: RunDataset | null;
   /** A stored selection no longer exists in the current list. */
@@ -70,6 +76,8 @@ export interface RunComposerModel {
   readonly isRunning: boolean;
   readonly isCancelling: boolean;
   readonly update: (patch: ComposerPatch) => void;
+  /** Selects a dataset and keeps it in "Récents". */
+  readonly chooseDataset: (datasetId: string) => void;
   readonly setParameter: (
     key: string,
     value: StrategyParameterValue | null
@@ -94,6 +102,8 @@ export function useRunComposer(): RunComposerModel {
   const updateStore = useComposerStore((state) => state.update);
   const setParameterStore = useComposerStore((state) => state.setParameter);
   const resetStore = useComposerStore((state) => state.resetAdvanced);
+  const recentIds = useRecentDatasetIds(userKey);
+  const rememberDataset = useRecentDatasetsStore((state) => state.remember);
 
   const strategiesQuery = useStrategies();
   const datasetsQuery = useRunDatasets();
@@ -104,6 +114,11 @@ export function useRunComposer(): RunComposerModel {
   const datasets = useMemo(
     () => datasetsQuery.data ?? [],
     [datasetsQuery.data]
+  );
+  const recentDatasets = useMemo(
+    () =>
+      recentIds.flatMap((id) => datasets.find((item) => item.id === id) ?? []),
+    [datasets, recentIds]
   );
   const strategyResolution = resolveStrategy(selection, strategies);
   const datasetResolution = resolveDataset(selection, datasets);
@@ -194,6 +209,13 @@ export function useRunComposer(): RunComposerModel {
     (patch: ComposerPatch) => updateStore(userKey, patch),
     [updateStore, userKey]
   );
+  const chooseDataset = useCallback(
+    (datasetId: string) => {
+      updateStore(userKey, { datasetId });
+      rememberDataset(userKey, datasetId);
+    },
+    [rememberDataset, updateStore, userKey]
+  );
   const strategyId = strategy?.id ?? null;
   const setParameter = useCallback(
     (key: string, value: StrategyParameterValue | null) => {
@@ -214,6 +236,8 @@ export function useRunComposer(): RunComposerModel {
     selection,
     strategies,
     datasets,
+    recentDatasets,
+    datasetsLoading: datasetsQuery.isPending,
     strategy,
     dataset,
     strategyMissing: strategyResolution.missing,
@@ -251,6 +275,7 @@ export function useRunComposer(): RunComposerModel {
     isRunning,
     isCancelling: status === 'cancelling',
     update,
+    chooseDataset,
     setParameter,
     resetAdvanced,
     submit,

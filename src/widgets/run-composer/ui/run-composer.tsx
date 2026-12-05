@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  CalendarRange,
-  Database,
-  Play,
-  SlidersHorizontal,
-  Square,
-} from 'lucide-react';
+import { CalendarRange, Play, SlidersHorizontal, Square } from 'lucide-react';
 import {
   type ChangeEvent,
   useEffect,
@@ -15,7 +9,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 
-import { formatDatasetLabel } from '@/entities/dataset';
 import {
   RiskAcknowledgmentDialog,
   useRiskGate,
@@ -36,6 +29,7 @@ import {
   TOKEN_CLASS,
   TOKEN_META_CLASS,
 } from './composer-token';
+import { DatasetPicker } from './dataset-picker';
 import { OptimizeDialog } from './optimize-dialog';
 import { RUN_COMPOSER_HINT_ID } from './run-composer-hint';
 
@@ -166,20 +160,14 @@ export function RunComposer() {
         disabled={isRunning}
       />
       <Separator />
-      <ComposerSelectToken
-        label="Données"
-        chip={<Database size={12} strokeWidth={2.25} />}
-        chipClassName="bg-[linear-gradient(135deg,#F59E0B,#EA580C)]"
-        options={datasets.map((item) => ({
-          value: item.id,
-          label: formatDatasetLabel(item),
-          group: item.source === 'public' ? 'Données publiques' : 'Mes données',
-        }))}
-        value={dataset?.id ?? null}
-        onChange={(datasetId) => update({ datasetId })}
-        emptyLabel="Aucune donnée prête"
+      <DatasetPicker
+        datasets={datasets}
+        recent={model.recentDatasets}
+        dataset={dataset}
+        loading={model.datasetsLoading}
         missing={model.datasetMissing}
         disabled={isRunning}
+        onSelect={model.chooseDataset}
       />
       <Separator />
       <ComposerSelectToken
