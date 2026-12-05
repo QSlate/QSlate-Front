@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type BacktestResult, EMPTY_METRICS } from '@/entities/backtest';
@@ -7,6 +13,7 @@ import { useIndicatorStore } from '@/features/chart-indicators';
 import { apiClient } from '@/shared/api';
 import { renderWithQuery } from '@/shared/lib/test';
 
+import { useFormulaDraftStore } from '../model/formula-draft-store';
 import { PriceChartWidget } from '../ui/price-chart-widget';
 
 const backtest = vi.fn();
@@ -60,6 +67,7 @@ function withRun(result: BacktestResult | null) {
 afterEach(() => {
   cleanup();
   useIndicatorStore.getState().reset();
+  useFormulaDraftStore.setState({ applied: null, onChart: true });
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
@@ -294,5 +302,24 @@ describe('PriceChartWidget', () => {
     expect((await screen.findByRole('alert')).textContent).toMatch(
       /sort de l’aperçu local/u
     );
+  });
+
+  it('draws the formula run in the editor, until it is switched off', async () => {
+    withRun(RESULT);
+    mockThreeCandles();
+    useFormulaDraftStore.setState({
+      source: 'close - open',
+      applied: 'close - open',
+      onChart: true,
+      pane: 'separate',
+    });
+    renderWithQuery(<PriceChartWidget />);
+
+    const chart = await screen.findByRole('group', { name: /Bougies de/ });
+    // Last candle: close 104 − open 100.
+    expect(chart.textContent).toContain('Formule en cours 4');
+
+    act(() => useFormulaDraftStore.getState().setOnChart(false));
+    expect(chart.textContent).not.toContain('Formule en cours');
   });
 });

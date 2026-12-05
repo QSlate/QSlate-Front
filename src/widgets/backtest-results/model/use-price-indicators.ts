@@ -10,11 +10,14 @@ import {
   type IndicatorLine,
   type IndicatorPane,
   type IndicatorStyle,
+  nextColor,
   paneOf,
 } from '@/entities/indicator';
 import { useIndicatorStore } from '@/features/chart-indicators';
 import { computeCurve, useCustomWidgetSources } from '@/features/customize-lab';
 import { useHydratedStore } from '@/shared/lib/store';
+
+import { useFormulaDraftStore } from './formula-draft-store';
 
 /** A visible indicator layer, computed on the chart's candles. */
 export interface RenderedIndicator extends IndicatorStyle {
@@ -33,6 +36,10 @@ export interface PriceIndicators {
 }
 
 const NO_LAYERS: readonly IndicatorConfig[] = [];
+
+/** The formula editor's output, drawn like a formula indicator. */
+export const DRAFT_LAYER_ID = 'formula-draft';
+const DRAFT_LABEL = 'Formule en cours';
 
 const FORMULA_UNSUPPORTED =
   'Cette formule sort de l’aperçu local (champs OHLCV, nombres et + − × /) : elle ne peut pas être tracée.';
@@ -59,6 +66,16 @@ export function usePriceIndicators(
     [layers]
   );
   const sources = useCustomWidgetSources(formulaIds);
+  const draft = useHydratedStore(
+    useFormulaDraftStore,
+    (state) => (state.onChart ? state.applied : null),
+    null
+  );
+  const draftPane = useHydratedStore(
+    useFormulaDraftStore,
+    (state) => state.pane,
+    'separate'
+  );
 
   return useMemo(() => {
     const rendered: RenderedIndicator[] = [];
@@ -99,6 +116,29 @@ export function usePriceIndicators(
         lines,
       });
     }
+    if (draft !== null) {
+      try {
+        rendered.push({
+          id: DRAFT_LAYER_ID,
+          label: DRAFT_LABEL,
+          pane: draftPane,
+          // A color no saved layer uses, so it never looks like one.
+          color: nextColor(layers),
+          lineStyle: 'solid',
+          lineWidth: 2,
+          lines: [
+            {
+              key: `${DRAFT_LAYER_ID}:value`,
+              label: DRAFT_LABEL,
+              points: computeCurve(draft, candles),
+              secondary: false,
+            },
+          ],
+        });
+      } catch {
+        // The editor already explains why its formula cannot be computed.
+      }
+    }
     return { layers, rendered, problems };
-  }, [layers, sources, formulaIds, candles]);
+  }, [layers, sources, formulaIds, candles, draft, draftPane]);
 }
