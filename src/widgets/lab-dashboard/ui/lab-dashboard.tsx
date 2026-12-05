@@ -54,6 +54,9 @@ export function LabDashboard({ components }: LabDashboardProps) {
       if (isEscapeConsumed() || catalogOpen || confirming) return;
       // Another modal layer owns this Escape.
       if (document.querySelector('dialog[open]')) return;
+      // The confirmation may open during this keydown: without this, the
+      // browser's Escape default action would cancel it at once.
+      event.preventDefault();
       requestExit();
     };
     document.addEventListener('keydown', handleKeyDown);

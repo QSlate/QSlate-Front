@@ -157,6 +157,26 @@ describe('LabDashboard edit mode', () => {
     expect(toolbar()).toBeNull();
   });
 
+  it('asks on Escape before discarding unsaved changes', () => {
+    renderLab();
+    fireEvent.click(toggle());
+    act(() => useDashboardStore.getState().updateDraft([]));
+    const escape = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    act(() => {
+      document.dispatchEvent(escape);
+    });
+
+    // The default action would cancel the confirmation that just opened.
+    expect(escape.defaultPrevented).toBe(true);
+    expect(
+      screen.getByRole('dialog', { name: 'Quitter la personnalisation ?' })
+    ).toBeDefined();
+    expect(toolbar()).not.toBeNull();
+  });
+
   it('ignores Escape while the widget catalog is open', () => {
     renderLab();
     fireEvent.click(toggle());
