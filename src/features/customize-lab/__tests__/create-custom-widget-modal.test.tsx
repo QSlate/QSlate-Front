@@ -66,6 +66,8 @@ beforeEach(() => {
       configurable: true,
       value(this: HTMLDialogElement) {
         this.open = true;
+        // Like browsers, focus the first focusable element of the dialog.
+        this.querySelector<HTMLElement>('button, input, textarea')?.focus();
       },
     },
     close: {
@@ -92,7 +94,7 @@ function mount(onPlace = vi.fn().mockResolvedValue(undefined)) {
 }
 
 describe('CreateCustomWidgetModal', () => {
-  it('renders edited values alongside a controller failure and archives each temporary version', async () => {
+  it('shows a neutral note when the preview controller is down and archives each temporary version', async () => {
     vi.spyOn(apiClient, 'createCustomWidget').mockResolvedValue(widget);
     const dispatch = vi
       .spyOn(apiClient, 'previewCustomWidget')
@@ -119,7 +121,9 @@ describe('CreateCustomWidgetModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Variation (%)' }));
     expect(editor.value).toBe('(close - open) / open * 100');
     fireEvent.click(screen.getByRole('button', { name: 'Tester la formule' }));
-    await screen.findByText('Sandbox serveur indisponible.');
+    await screen.findByText('Calcul serveur indisponible pour le moment.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/Sandbox|échoué/u)).toBeNull();
     expect(dispatch).toHaveBeenCalledWith('w', 'prices');
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
       'minimum 50'
@@ -135,6 +139,23 @@ describe('CreateCustomWidgetModal', () => {
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
       'minimum 3'
     );
+  });
+  it('focuses the name field when the modal opens', () => {
+    mount();
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: /Nom du widget/u })
+    );
+  });
+  it('reports a sandbox error other than an unavailable controller', async () => {
+    vi.spyOn(apiClient, 'createCustomWidget').mockResolvedValue(widget);
+    vi.spyOn(apiClient, 'previewCustomWidget').mockRejectedValue(
+      new ApiError(500, 'internal', 'boom')
+    );
+    vi.spyOn(apiClient, 'deleteCustomWidget').mockResolvedValue();
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Amplitude' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tester la formule' }));
+    await screen.findByText('L’envoi au sandbox a échoué.');
   });
   it('validates required fields, locks saving and retries only placement after a partial save', async () => {
     const create = vi

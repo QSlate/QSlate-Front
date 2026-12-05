@@ -15,6 +15,8 @@ import {
 import { customKeys } from '../api/custom-widgets';
 import { computeCurve, type Curve } from './formula-preview';
 
+const SERVER_UNAVAILABLE = 'Calcul serveur indisponible pour le moment.';
+
 type Preview = {
   source: string;
   datasetId: string;
@@ -98,6 +100,12 @@ export function useCustomWidgetSession({
         setServerMessage(
           `Calcul serveur en file d’attente · ${job.job_id.slice(0, 8)}`
         );
+      } catch (error) {
+        // Without a preview controller the gateway answers 503: the local
+        // curve is the whole preview, so this is a note, not an error.
+        if (!(error instanceof ApiError && error.statusCode === 503))
+          throw error;
+        setServerMessage(SERVER_UNAVAILABLE);
       } finally {
         await archivePreview();
       }
@@ -132,9 +140,7 @@ export function useCustomWidgetSession({
       : null;
   const previewError = tempId.current
     ? 'La version de test doit encore être archivée. Réessaie pour terminer.'
-    : run.error instanceof ApiError && run.error.statusCode === 503
-      ? 'Sandbox serveur indisponible.'
-      : 'L’envoi au sandbox a échoué.';
+    : 'L’envoi au sandbox a échoué.';
   return {
     busy,
     created,
