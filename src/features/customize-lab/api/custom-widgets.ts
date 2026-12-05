@@ -1,6 +1,6 @@
 'use client';
 
-import { skipToken, useQuery } from '@tanstack/react-query';
+import { skipToken, useQueries, useQuery } from '@tanstack/react-query';
 
 import { useAuthStore } from '@/entities/user';
 import {
@@ -54,6 +54,40 @@ export function useCustomWidget(id: string) {
   return useQuery({
     queryKey: customKeys.widget(owner, id),
     queryFn: () => apiClient.getCustomWidget(id),
+  });
+}
+
+export interface CustomWidgetSources {
+  /** Loaded definitions, by widget id. */
+  readonly widgets: ReadonlyMap<string, CustomWidget>;
+  /** Positions (in the requested ids) whose definition failed to load. */
+  readonly failed: ReadonlySet<number>;
+}
+
+// Module-level so TanStack Query keeps the combined result between renders.
+function combineSources(
+  results: readonly { data?: CustomWidget | undefined; isError: boolean }[]
+): CustomWidgetSources {
+  const widgets = new Map<string, CustomWidget>();
+  const failed = new Set<number>();
+  results.forEach((result, index) => {
+    if (result.data) widgets.set(result.data.id, result.data);
+    else if (result.isError) failed.add(index);
+  });
+  return { widgets, failed };
+}
+
+/** Definitions (with their source) of several custom widgets. */
+export function useCustomWidgetSources(
+  ids: readonly string[]
+): CustomWidgetSources {
+  const owner = useAuthStore((state) => state.user?.id);
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: customKeys.widget(owner, id),
+      queryFn: () => apiClient.getCustomWidget(id),
+    })),
+    combine: combineSources,
   });
 }
 
