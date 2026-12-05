@@ -30,6 +30,7 @@ export {
   type BacktestResult,
   computeMonthlyReturns,
   computeReturnHistogram,
+  countInBins,
   EMPTY_METRICS,
   type EquityPoint,
   type HistogramBin,

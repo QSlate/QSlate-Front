@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   computeMonthlyReturns,
   computeReturnHistogram,
+  countInBins,
   parseMetrics,
 } from '../result';
 
@@ -36,5 +37,31 @@ describe('backtest result model', () => {
     expect(bins.reduce((total, bin) => total + bin.count, 0)).toBe(5);
     expect(bins.some((bin) => bin.from === 0 || bin.to === 0)).toBe(true);
     expect(computeReturnHistogram([])).toEqual([]);
+  });
+});
+
+describe('countInBins', () => {
+  const bins = computeReturnHistogram([-4, 2, 12]);
+
+  it('counts a subset in the bins of the whole run', () => {
+    const counted = countInBins([-4, 12], bins);
+    expect(counted.map((bin) => [bin.from, bin.to])).toEqual(
+      bins.map((bin) => [bin.from, bin.to])
+    );
+    expect(counted.reduce((total, bin) => total + bin.count, 0)).toBe(2);
+    expect(counted.find((bin) => bin.from <= -4 && -4 < bin.to)?.count).toBe(1);
+  });
+
+  it('matches the whole run histogram with every value', () => {
+    expect(countInBins([-4, 2, 12], bins)).toEqual(bins);
+  });
+
+  it('starts empty and ignores values outside the bins', () => {
+    expect(countInBins([], bins).every((bin) => bin.count === 0)).toBe(true);
+    expect(
+      countInBins([-1_000, 1_000, Number.NaN], bins).every(
+        (bin) => bin.count === 0
+      )
+    ).toBe(true);
   });
 });

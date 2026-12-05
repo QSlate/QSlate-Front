@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { EquityPoint } from '@/entities/backtest';
+import type { EquityPoint, Trade } from '@/entities/backtest';
 
-import { monthsSeen } from '../model/replay-results';
+import { closedReturnsAt, monthsSeen } from '../model/replay-results';
 
 const at = (iso: string) => Date.parse(iso) / 1_000;
 const point = (iso: string, equity: number): EquityPoint => ({
@@ -40,5 +40,33 @@ describe('monthsSeen', () => {
 
   it('is empty before the first equity point', () => {
     expect(monthsSeen(EQUITY, 0)).toEqual({ months: [], partial: null });
+  });
+});
+
+describe('closedReturnsAt', () => {
+  const trade = (exitTime: number | null, pnlPct: number | null): Trade => ({
+    id: String(exitTime),
+    side: 'long',
+    entryTime: 0,
+    exitTime,
+    entryPrice: 1,
+    exitPrice: null,
+    sizeUsd: 1,
+    pnlUsd: null,
+    pnlPct,
+    feeUsd: 0,
+    exitReason: null,
+  });
+
+  it('keeps only the trades closed at or before the cursor', () => {
+    const trades = [
+      trade(10, -4),
+      trade(20, 12),
+      trade(null, 3),
+      trade(15, null),
+    ];
+    expect(closedReturnsAt(trades, 9)).toEqual([]);
+    expect(closedReturnsAt(trades, 10)).toEqual([-4]);
+    expect(closedReturnsAt(trades, 20)).toEqual([-4, 12]);
   });
 });

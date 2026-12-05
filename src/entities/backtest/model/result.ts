@@ -225,3 +225,25 @@ export function computeReturnHistogram(
   }
   return bins;
 }
+
+/**
+ * Counts `values` in existing bins (same edges), so a subset of the returns
+ * fills the histogram of the whole run in place. Values outside the bins
+ * are ignored.
+ */
+export function countInBins(
+  values: readonly number[],
+  bins: readonly HistogramBin[]
+): HistogramBin[] {
+  const counted = bins.map((bin) => ({ ...bin, count: 0 }));
+  const last = counted.length - 1;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    const index = counted.findIndex(
+      (bin, at) => value >= bin.from && (value < bin.to || at === last)
+    );
+    const bin = counted[index];
+    if (bin && value <= bin.to) bin.count += 1;
+  }
+  return counted;
+}

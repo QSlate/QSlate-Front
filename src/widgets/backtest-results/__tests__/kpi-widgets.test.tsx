@@ -340,6 +340,37 @@ describe('result widgets during a replay', () => {
     ).toBeTruthy();
   });
 
+  it('counts in the distribution only the trades closed at the cursor', () => {
+    withResult(REPLAYED);
+    render(<TradeDistributionWidget />);
+    const counts = () =>
+      within(
+        screen.getByRole('table', {
+          name: 'Nombre de trades par tranche de rendement',
+          hidden: true,
+        })
+      )
+        .getAllByRole('row', { hidden: true })
+        .slice(1)
+        .map((row) => Number(row.lastElementChild?.textContent));
+    const bins = counts().length;
+
+    replayAt(T0);
+    expect(
+      screen.getByText('Aucun trade clôturé à cet instant du replay.')
+    ).toBeTruthy();
+    expect(counts()).toHaveLength(bins);
+    expect(counts().every((count) => count === 0)).toBe(true);
+
+    replayAt(T0 + 2 * H);
+    expect(counts()).toHaveLength(bins);
+    expect(counts().reduce((total, count) => total + count, 0)).toBe(1);
+    expect(screen.getByText(/^1 trade : 0 gagnant, 1 perdant/u)).toBeTruthy();
+
+    act(() => useReplayCursorStore.getState().leave());
+    expect(counts().reduce((total, count) => total + count, 0)).toBe(2);
+  });
+
   it('shows the monthly returns known at the cursor, the last one running', () => {
     const at = (iso: string) => Date.parse(iso) / 1_000;
     withResult({

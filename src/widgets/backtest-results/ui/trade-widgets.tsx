@@ -6,6 +6,7 @@ import { type KeyboardEvent, type ReactNode, useMemo, useState } from 'react';
 import {
   type BacktestResult,
   computeReturnHistogram,
+  countInBins,
   type Trade,
 } from '@/entities/backtest';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
@@ -18,6 +19,7 @@ import {
   formatSignedPercent,
   formatSignedUsd,
 } from '../model/format';
+import { closedReturnsAt } from '../model/replay-results';
 import { type ReplayMoment, useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
 import {
@@ -86,14 +88,32 @@ function labelledEdges(binCount: number, zeroIndex: number): number[] {
     .sort((left, right) => left - right);
 }
 
-function Histogram({ trades }: { readonly trades: readonly Trade[] }) {
+interface HistogramProps {
+  readonly trades: readonly Trade[];
+  readonly moment: ReplayMoment | null;
+}
+
+function Histogram({ trades, moment }: HistogramProps) {
   const [active, setActive] = useState<number | null>(null);
-  const returns = useMemo(
+  const allReturns = useMemo(
     () =>
       trades.flatMap((trade) => (trade.pnlPct === null ? [] : [trade.pnlPct])),
     [trades]
   );
-  const bins = useMemo(() => computeReturnHistogram(returns), [returns]);
+  // Bins and scale of the whole run, so bars grow in place during a replay.
+  const allBins = useMemo(
+    () => computeReturnHistogram(allReturns),
+    [allReturns]
+  );
+  const time = moment?.time ?? null;
+  const returns = useMemo(
+    () => (time === null ? allReturns : closedReturnsAt(trades, time)),
+    [allReturns, time, trades]
+  );
+  const bins = useMemo(
+    () => (time === null ? allBins : countInBins(returns, allBins)),
+    [allBins, returns, time]
+  );
   const first = bins[0];
   if (!first) {
     return (
@@ -101,7 +121,7 @@ function Histogram({ trades }: { readonly trades: readonly Trade[] }) {
     );
   }
   const width = first.to - first.from;
-  const peak = Math.max(1, ...bins.map((bin) => bin.count));
+  const peak = Math.max(1, ...allBins.map((bin) => bin.count));
   const countTicks = [...new Set([peak, Math.round(peak / 2), 0])];
   const zeroIndex = Math.round(-first.from / width);
   const edgeValue = (edge: number) => first.from + edge * width;
@@ -119,7 +139,11 @@ function Histogram({ trades }: { readonly trades: readonly Trade[] }) {
   return (
     <ChartDataView
       label="Répartition des trades"
-      summary={distributionSummary(returns, bins)}
+      summary={
+        moment && returns.length === 0
+          ? 'Aucun trade clôturé à cet instant du replay.'
+          : distributionSummary(returns, bins)
+      }
       table={{
         caption: 'Nombre de trades par tranche de rendement',
         headers: ['Rendement', 'Trades'],
@@ -233,12 +257,17 @@ function Histogram({ trades }: { readonly trades: readonly Trade[] }) {
   );
 }
 
+function SyncedHistogram({ result }: { readonly result: BacktestResult }) {
+  const moment = useReplayMoment(result);
+  return <Histogram trades={result.trades} moment={moment} />;
+}
+
 /** "Répartition des trades": histogram of trade returns (pnl_pct). */
 export function TradeDistributionWidget() {
   return (
     <TradeFrame
       label="Répartition des trades"
-      render={(result) => <Histogram trades={result.trades} />}
+      render={(result) => <SyncedHistogram result={result} />}
     />
   );
 }

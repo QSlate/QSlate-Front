@@ -2,6 +2,7 @@ import {
   computeMonthlyReturns,
   type EquityPoint,
   type MonthlyReturn,
+  type Trade,
 } from '@/entities/backtest';
 
 export interface MonthsSeen {
@@ -34,4 +35,16 @@ export function monthsSeen(
   const next = equity[seen.length];
   const running = last && next && sameMonth(last, next) ? months.at(-1) : null;
   return { months, partial: running ?? null };
+}
+
+/** Returns (%) of the trades closed at or before `time`. */
+export function closedReturnsAt(
+  trades: readonly Trade[],
+  time: number
+): number[] {
+  return trades.flatMap((trade) =>
+    trade.exitTime !== null && trade.exitTime <= time && trade.pnlPct !== null
+      ? [trade.pnlPct]
+      : []
+  );
 }
