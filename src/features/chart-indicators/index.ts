@@ -4,3 +4,4 @@ export {
   type IndicatorStore,
   useIndicatorStore,
 } from './model/indicator-store';
+export { type FormulaOption, IndicatorsDrawer } from './ui/indicators-drawer';
