@@ -3,6 +3,7 @@
 import { CalendarRange, Play, SlidersHorizontal, Square } from 'lucide-react';
 import {
   type ChangeEvent,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -22,6 +23,7 @@ import { cn } from '@/shared/lib/class-names';
 import { Button, IconButton, Kbd, Tooltip } from '@/shared/ui';
 
 import { useComposerNotice } from '../model/composer-notice';
+import { useDatasetUrl } from '../model/use-dataset-url';
 import { useRunComposer } from '../model/use-run-composer';
 import { AdvancedSettingsDrawer } from './advanced-settings-drawer';
 import {
@@ -62,6 +64,12 @@ export function RunComposer() {
   const model = useRunComposer();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [optimizing, setOptimizing] = useState(false);
+  const { update: updateSelection } = model;
+  // A dataset restored from a link is not a pick: it stays out of "Récents".
+  const selectFromUrl = useCallback(
+    (datasetId: string) => updateSelection({ datasetId }),
+    [updateSelection]
+  );
   /** Raw text while the capital field has focus; formatted otherwise. */
   const [capitalDraft, setCapitalDraft] = useState<string | null>(null);
   const {
@@ -80,6 +88,12 @@ export function RunComposer() {
     submit,
     stop,
   } = model;
+  useDatasetUrl({
+    datasets,
+    dataset,
+    loading: model.datasetsLoading,
+    select: selectFromUrl,
+  });
   const announce = useComposerNotice((state) => state.announce);
   const riskGate = useRiskGate();
   const { guard } = riskGate;

@@ -25,6 +25,13 @@ export {
 } from './model/asset-class';
 export { formatCandleCount, isRunnableDataset } from './model/dataset';
 export {
+  type DatasetUrlParams,
+  datasetUrlParams,
+  findDatasetByUrl,
+  SYMBOL_URL_PARAM,
+  TIMEFRAME_URL_PARAM,
+} from './model/dataset-url';
+export {
   DEFAULT_RESOLUTION,
   formatResolution,
   resolutionSeconds,
