@@ -18,6 +18,7 @@ import {
   formatSignedPercent,
   formatSignedUsd,
 } from '../model/format';
+import { type ReplayMoment, useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
 import { ChartDataView } from './chart-data-view';
 import {
@@ -257,18 +258,36 @@ function isTradeFilter(value: string): value is TradeFilter {
   return FILTERS.some((filter) => filter.value === value);
 }
 
-function TradesTable({ trades }: { readonly trades: readonly Trade[] }) {
+interface TradesTableProps {
+  readonly trades: readonly Trade[];
+  readonly moment: ReplayMoment | null;
+}
+
+function TradesTable({ trades, moment }: TradesTableProps) {
   const [filter, setFilter] = useState<TradeFilter>('all');
   const [visible, setVisible] = useState(PAGE_SIZE);
-  const rows = useMemo(
-    () =>
-      trades.filter((trade) => {
-        if (filter === 'all') return true;
-        const pnl = trade.pnlUsd ?? trade.pnlPct;
-        return pnl !== null && (filter === 'win' ? pnl > 0 : pnl < 0);
-      }),
-    [filter, trades]
-  );
+  const time = moment?.time ?? null;
+  const timeline = moment?.timeline ?? null;
+  const latestId = moment?.snapshot.latestTradeId ?? null;
+  /** A trade still running at the replay cursor: its outcome is hidden. */
+  const isOpen = (trade: Trade) =>
+    time !== null && timeline !== null && timeline.isOpenAt(trade, time);
+  const rows = useMemo(() => {
+    // During a replay: trades entered so far, newest first.
+    const known =
+      time === null
+        ? trades
+        : trades
+            .filter((trade) => trade.entryTime <= time)
+            .sort((a, b) => b.entryTime - a.entryTime);
+    return known.filter((trade) => {
+      if (filter === 'all') return true;
+      if (time !== null && timeline !== null && timeline.isOpenAt(trade, time))
+        return false;
+      const pnl = trade.pnlUsd ?? trade.pnlPct;
+      return pnl !== null && (filter === 'win' ? pnl > 0 : pnl < 0);
+    });
+  }, [filter, trades, time, timeline]);
   const shown = rows.slice(0, visible);
   return (
     <div className="flex h-full flex-col gap-2">
@@ -316,11 +335,18 @@ function TradesTable({ trades }: { readonly trades: readonly Trade[] }) {
           </thead>
           <tbody>
             {shown.map((trade) => {
-              const pnl = trade.pnlPct ?? null;
+              const open = isOpen(trade);
+              const pnl = open ? null : (trade.pnlPct ?? null);
+              const latest = trade.id === latestId;
               return (
                 <tr
                   key={trade.id}
-                  className="border-b border-[var(--line-2)] last:border-0"
+                  aria-current={latest ? 'true' : undefined}
+                  className={cn(
+                    'border-b border-[var(--line-2)] last:border-0',
+                    latest &&
+                      'bg-brand-soft shadow-[inset_3px_0_0_var(--brand)]'
+                  )}
                 >
                   <td className="whitespace-nowrap px-2.5 py-2 font-mono text-fg-2">
                     {formatDayTime(trade.entryTime)}
@@ -348,15 +374,17 @@ function TradesTable({ trades }: { readonly trades: readonly Trade[] }) {
                       : formatPrice(trade.entryPrice)}
                   </td>
                   <td className="px-2.5 py-2 text-right font-mono tabular-nums">
-                    {trade.exitPrice === null
+                    {open || trade.exitPrice === null
                       ? '—'
                       : formatPrice(trade.exitPrice)}
                   </td>
                   <td className="max-w-[140px] truncate px-2.5 py-2 text-fg-3">
-                    {trade.exitReason ?? '—'}
+                    {open ? 'En cours' : (trade.exitReason ?? '—')}
                   </td>
                   <td className="px-2.5 py-2 text-right">
-                    {pnl === null ? (
+                    {open ? (
+                      <span className="text-[11.5px] text-fg-3">En cours</span>
+                    ) : pnl === null ? (
                       '—'
                     ) : (
                       <span
@@ -383,7 +411,9 @@ function TradesTable({ trades }: { readonly trades: readonly Trade[] }) {
         </table>
         {rows.length === 0 ? (
           <p className="m-0 p-4 text-center text-[11.5px] text-fg-3">
-            Aucun trade dans cette catégorie.
+            {time !== null && filter === 'all'
+              ? 'Aucun trade ouvert à cet instant du replay.'
+              : 'Aucun trade dans cette catégorie.'}
           </p>
         ) : null}
         {shown.length < rows.length ? (
@@ -402,12 +432,20 @@ function TradesTable({ trades }: { readonly trades: readonly Trade[] }) {
   );
 }
 
-/** "Trades": journal with Tous/Gagnants/Perdants and incremental paging. */
+function SyncedTradesTable({ result }: { readonly result: BacktestResult }) {
+  const moment = useReplayMoment(result);
+  return <TradesTable trades={result.trades} moment={moment} />;
+}
+
+/**
+ * "Trades": journal with Tous/Gagnants/Perdants and incremental paging.
+ * During a replay it lists the trades entered so far, newest first.
+ */
 export function TradesTableWidget() {
   return (
     <TradeFrame
       label="Trades"
-      render={(result) => <TradesTable trades={result.trades} />}
+      render={(result) => <SyncedTradesTable result={result} />}
     />
   );
 }

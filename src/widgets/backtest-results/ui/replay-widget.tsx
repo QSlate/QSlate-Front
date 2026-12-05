@@ -17,13 +17,14 @@ import {
   Fragment,
   type KeyboardEvent,
   type ReactNode,
+  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
 
-import type { BacktestResult } from '@/entities/backtest';
+import { type BacktestResult, useReplayCursorStore } from '@/entities/backtest';
 import {
   type Candle,
   formatDatasetLabel,
@@ -417,6 +418,25 @@ function Replay({ result, dataset, candles, truncated }: ReplayProps) {
   // The intro overlay shows until the replay first moves.
   const [started, setStarted] = useState(false);
   if (!started && (cursor > 0 || playing)) setStarted(true);
+
+  // "Quitter le replay" on any synced widget rewinds to the intro.
+  const leaveCount = useReplayCursorStore((state) => state.leaveCount);
+  const [seenLeave, setSeenLeave] = useState(leaveCount);
+  if (leaveCount !== seenLeave) {
+    setSeenLeave(leaveCount);
+    setStarted(false);
+    player.seek(0);
+  }
+
+  // Share the replayed moment with the other result widgets.
+  const publish = useReplayCursorStore((state) => state.publish);
+  const clearCursor = useReplayCursorStore((state) => state.clear);
+  const cursorTime = candle?.time ?? null;
+  useEffect(() => {
+    if (started && leaveCount === seenLeave && cursorTime !== null)
+      publish({ backtestId: result.id, time: cursorTime, playing });
+  }, [started, leaveCount, seenLeave, cursorTime, playing, publish, result.id]);
+  useEffect(() => clearCursor, [clearCursor, result.id]);
 
   const markers = useMemo<readonly PriceMarker[]>(
     () =>

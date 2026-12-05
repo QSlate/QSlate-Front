@@ -41,6 +41,11 @@ interface TimeSeriesChartProps {
   readonly markers?: readonly number[] | undefined;
   /** Id of the text summarising the chart. */
   readonly describedBy?: string | undefined;
+  /**
+   * Replay cursor (Unix seconds): only the part up to it is drawn, on axes
+   * that keep the whole run so the curve grows in place.
+   */
+  readonly revealUntil?: number | null | undefined;
 }
 
 const PAD = { left: 58, right: 10, top: 10, bottom: 22 } as const;
@@ -68,6 +73,7 @@ export function TimeSeriesChart({
   tooltip,
   markers = [],
   describedBy,
+  revealUntil = null,
 }: TimeSeriesChartProps) {
   const gradientId = useId();
   const areaId = useId();
@@ -78,7 +84,14 @@ export function TimeSeriesChart({
     () => downsample(points, MAX_DRAWN_POINTS, (point) => point.value),
     [points]
   );
-  const times = useMemo(() => drawn.map((point) => point.time), [drawn]);
+  const shown = useMemo(
+    () =>
+      revealUntil === null
+        ? drawn
+        : drawn.filter((point) => point.time <= revealUntil),
+    [drawn, revealUntil]
+  );
+  const times = useMemo(() => shown.map((point) => point.time), [shown]);
 
   const width = Math.max(0, size.width - PAD.left - PAD.right);
   const height = Math.max(0, size.height - PAD.top - PAD.bottom);
@@ -105,17 +118,23 @@ export function TimeSeriesChart({
   const y = (value: number) =>
     PAD.top + (1 - (value - min) / (max - min)) * height;
 
-  const line = drawn
+  const line = shown
     .map(
       (point, index) =>
         `${index === 0 ? 'M' : 'L'}${x(point.time).toFixed(1)},${y(point.value).toFixed(1)}`
     )
     .join('');
   const baseY = fill === 'above' ? y(Math.min(0, max)) : PAD.top + height;
+  const shownFirst = shown[0];
+  const shownLast = shown[shown.length - 1];
   const area =
-    first && last
-      ? `${line}L${x(last.time).toFixed(1)},${baseY.toFixed(1)}L${x(first.time).toFixed(1)},${baseY.toFixed(1)}Z`
+    shownFirst && shownLast
+      ? `${line}L${x(shownLast.time).toFixed(1)},${baseY.toFixed(1)}L${x(shownFirst.time).toFixed(1)},${baseY.toFixed(1)}Z`
       : '';
+  const cursorX =
+    revealUntil === null || !last
+      ? null
+      : x(Math.min(Math.max(revealUntil, startTime), last.time));
   const color = tone === 'brand' ? 'var(--a1)' : 'var(--loss)';
 
   const markerPoints = useMemo(() => {
@@ -123,17 +142,20 @@ export function TimeSeriesChart({
     const allTimes = points.map((point) => point.time);
     const step = Math.ceil(markers.length / MAX_MARKERS);
     return markers
-      .filter((_, index) => index % step === 0)
+      .filter(
+        (time, index) =>
+          index % step === 0 && (revealUntil === null || time <= revealUntil)
+      )
       .flatMap((time) => {
         const point = points[nearestIndex(allTimes, time)];
         return point ? [{ time, value: point.value }] : [];
       });
-  }, [markers, points]);
+  }, [markers, points, revealUntil]);
 
-  const hovered = hover === null ? null : (drawn[hover] ?? null);
+  const hovered = hover === null ? null : (shown[hover] ?? null);
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (drawn.length === 0 || width <= 0) return;
+    if (shown.length === 0 || width <= 0) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const time =
       startTime + ((event.clientX - bounds.left - PAD.left) / width) * timeSpan;
@@ -141,20 +163,20 @@ export function TimeSeriesChart({
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (drawn.length === 0) return;
+    if (shown.length === 0) return;
     const step = event.shiftKey ? 10 : 1;
     if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
       event.preventDefault();
       const delta = event.key === 'ArrowRight' ? step : -step;
       setHover((current) =>
         Math.min(
-          drawn.length - 1,
-          Math.max(0, (current ?? (delta > 0 ? -1 : drawn.length)) + delta)
+          shown.length - 1,
+          Math.max(0, (current ?? (delta > 0 ? -1 : shown.length)) + delta)
         )
       );
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault();
-      setHover(event.key === 'Home' ? 0 : drawn.length - 1);
+      setHover(event.key === 'Home' ? 0 : shown.length - 1);
     } else if (event.key === 'Escape') {
       setHover(null);
     }
@@ -266,6 +288,17 @@ export function TimeSeriesChart({
               strokeWidth={1.5}
             />
           ))}
+          {cursorX !== null ? (
+            <line
+              x1={cursorX}
+              x2={cursorX}
+              y1={PAD.top}
+              y2={PAD.top + height}
+              stroke="var(--a2)"
+              strokeWidth={1.5}
+              strokeDasharray="4 3"
+            />
+          ) : null}
           {hovered ? (
             <g>
               <line

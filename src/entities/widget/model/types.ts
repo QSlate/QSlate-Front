@@ -27,4 +27,6 @@ export interface LabWidgetDefinition {
   /** Grid size in columns (of 12) and rows. */
   readonly defaultSize: { readonly w: number; readonly h: number };
   readonly minSize: { readonly w: number; readonly h: number };
+  /** Shows the replayed moment while the time-travel replay runs. */
+  readonly followsReplay?: boolean | undefined;
 }

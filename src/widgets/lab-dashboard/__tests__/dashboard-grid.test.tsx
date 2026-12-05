@@ -1,15 +1,18 @@
 // @vitest-environment jsdom
 import {
+  act,
   cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import type { LabWidgetType } from '@/entities/widget';
+import { useReplayCursorStore } from '@/entities/backtest';
+import { findLabWidget, type LabWidgetType } from '@/entities/widget';
 import { DEFAULT_DASHBOARD_LAYOUT } from '@/features/customize-lab';
 
 import type { WidgetComponents } from '../model/types';
@@ -115,5 +118,51 @@ describe('DashboardGrid', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByText('Capital OK')).toBeTruthy();
+  });
+
+  it('flags the widgets that follow the replay and lets the user leave it', () => {
+    render(
+      <DashboardGrid
+        layout={DEFAULT_DASHBOARD_LAYOUT}
+        editing={false}
+        components={COMPONENTS}
+        onChange={vi.fn()}
+        onRemove={vi.fn<(type: LabWidgetType) => void>()}
+      />
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Quitter le replay' })
+    ).toBeNull();
+
+    act(() =>
+      useReplayCursorStore.getState().publish({
+        backtestId: 'bt',
+        time: Date.UTC(2025, 2, 18, 14) / 1_000,
+        playing: true,
+      })
+    );
+
+    const capital = screen.getByRole('region', { name: 'Capital' });
+    expect(capital.textContent).toContain('18 mars 25');
+    for (const item of DEFAULT_DASHBOARD_LAYOUT) {
+      const widget = findLabWidget(item.i);
+      if (!widget) continue;
+      const card = screen.getByRole('region', { name: widget.title });
+      expect(
+        within(card).queryByRole('button', { name: 'Quitter le replay' }) !==
+          null
+      ).toBe(widget.followsReplay === true);
+    }
+
+    const leaveButtons = screen.getAllByRole('button', {
+      name: 'Quitter le replay',
+    });
+    const [first] = leaveButtons;
+    if (!first) throw new Error('chip');
+    fireEvent.click(first);
+    expect(useReplayCursorStore.getState().cursor).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Quitter le replay' })
+    ).toBeNull();
   });
 });

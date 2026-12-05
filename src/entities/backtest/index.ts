@@ -20,6 +20,12 @@ export {
   useLoadedBacktestStore,
 } from './model/loaded-backtest-store';
 export {
+  type ReplayCursor,
+  type ReplayCursorState,
+  useReplayCursor,
+  useReplayCursorStore,
+} from './model/replay-cursor-store';
+export {
   type BacktestMetrics,
   type BacktestResult,
   computeMonthlyReturns,
@@ -34,6 +40,11 @@ export {
   toFiniteNumber,
   type Trade,
 } from './model/result';
+export {
+  createResultTimeline,
+  type ResultSnapshot,
+  type ResultTimeline,
+} from './model/result-at';
 export {
   BacktestJobError,
   type BacktestRunError,

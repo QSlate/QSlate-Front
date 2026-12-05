@@ -14,6 +14,7 @@ import {
   formatSignedPercent,
   formatSignedUsd,
 } from '../model/format';
+import { type ReplayMoment, useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
 import {
   ResultEmpty,
@@ -31,18 +32,23 @@ const TONE_CLASS = {
 
 interface KpiFrameProps {
   readonly label: string;
-  readonly render: (result: BacktestResult) => ReactNode;
+  /** `moment` is set during a replay: show the value at the cursor. */
+  readonly render: (
+    result: BacktestResult,
+    moment: ReplayMoment | null
+  ) => ReactNode;
 }
 
 /** Shared states of the KPI widgets. */
 function KpiFrame({ label, render }: KpiFrameProps) {
   const view = useResultView();
+  const moment = useReplayMoment(view.state === 'ready' ? view.result : null);
   return (
     <ResultFrame label={label} busy={view.state === 'loading'}>
       {view.state === 'loading' ? <ResultSkeleton variant="kpi" /> : null}
       {view.state === 'empty' ? <ResultEmpty /> : null}
       {view.state === 'error' ? <ResultError /> : null}
-      {view.state === 'ready' ? render(view.result) : null}
+      {view.state === 'ready' ? render(view.result, moment) : null}
     </ResultFrame>
   );
 }
@@ -97,11 +103,19 @@ export function NetReturnWidget() {
   return (
     <KpiFrame
       label="Rendement net"
-      render={({ metrics, equity }) => {
-        const returnPct = metrics.returnPct;
+      render={({ metrics, equity }, moment) => {
+        const at = moment?.snapshot;
+        const returnPct = at ? at.returnPct : metrics.returnPct;
         if (returnPct === null)
-          return <ResultUnavailable description={NOT_REPORTED} />;
-        const { initialCapital, finalCapital, netProfitUsd } = metrics;
+          return at ? (
+            <KpiValue value="—" sub="Pas encore de capital à cet instant" />
+          ) : (
+            <ResultUnavailable description={NOT_REPORTED} />
+          );
+        const initialCapital = metrics.initialCapital;
+        const finalCapital = at ? at.capital : metrics.finalCapital;
+        const netProfitUsd = at ? at.netProfitUsd : metrics.netProfitUsd;
+        const curve = at ? equity.slice(0, at.equityCount) : equity;
         return (
           <>
             <KpiValue
@@ -124,10 +138,10 @@ export function NetReturnWidget() {
                 ) : undefined
               }
             />
-            {equity.length > 1 ? (
+            {curve.length > 1 ? (
               <div className="pointer-events-none absolute inset-x-[-14px] bottom-[-12px] h-[46px]">
                 <Sparkline
-                  data={equity.map((point) => point.equity)}
+                  data={curve.map((point) => point.equity)}
                   tone={returnPct < 0 ? 'loss' : 'gain'}
                   area
                 />
@@ -145,7 +159,22 @@ export function MaxDrawdownWidget() {
   return (
     <KpiFrame
       label="Baisse maximale"
-      render={({ metrics }) => {
+      render={({ metrics }, moment) => {
+        const at = moment?.snapshot;
+        if (at) {
+          const worst = at.maxDrawdownPct;
+          if (worst === null)
+            return (
+              <KpiValue value="—" sub="Pas encore de capital à cet instant" />
+            );
+          return (
+            <KpiValue
+              value={worst === 0 ? '0,0 %' : formatSignedPercent(worst)}
+              tone={worst === 0 ? 'flat' : 'down'}
+              sub="Pire baisse jusqu’à cet instant"
+            />
+          );
+        }
         const drawdown = metrics.maxDrawdownPct;
         if (drawdown === null)
           return <ResultUnavailable description={NOT_REPORTED} />;
@@ -229,7 +258,9 @@ export function SharpeWidget() {
   return (
     <KpiFrame
       label="Ratio de Sharpe"
-      render={({ metrics }) => {
+      render={({ metrics }, moment) => {
+        if (moment)
+          return <KpiValue value="—" sub="Visible à la fin du replay" />;
         if (metrics.totalTrades === 0) return <NoTradesValue />;
         const sharpe = metrics.sharpe;
         if (sharpe === null)
@@ -293,7 +324,28 @@ export function WinRateWidget() {
   return (
     <KpiFrame
       label="Trades gagnants"
-      render={({ metrics }) => {
+      render={({ metrics }, moment) => {
+        const at = moment?.snapshot;
+        if (at) {
+          if (at.closedTrades === 0 || at.winRatePct === null)
+            return (
+              <KpiValue value="—" sub="Aucun trade clôturé pour l’instant" />
+            );
+          return (
+            <div className="flex h-full items-end justify-between gap-2">
+              <KpiValue
+                value={formatPercent(at.winRatePct)}
+                sub={
+                  <span className="font-mono">
+                    {at.winningTrades} ▲ · {at.losingTrades} ▼ sur{' '}
+                    {at.closedTrades}
+                  </span>
+                }
+              />
+              <WinRing value={at.winRatePct} />
+            </div>
+          );
+        }
         const total = metrics.totalTrades;
         if (total === 0) return <NoTradesValue />;
         const winRate = metrics.winRatePct;
