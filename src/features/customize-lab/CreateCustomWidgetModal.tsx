@@ -137,7 +137,7 @@ export function CreateCustomWidgetModal({
               Nom du widget
               <Input
                 required
-                autoFocus
+                data-autofocus
                 maxLength={150}
                 placeholder="Ex. Amplitude de séance"
                 value={name}

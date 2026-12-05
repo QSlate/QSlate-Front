@@ -66,6 +66,8 @@ beforeEach(() => {
       configurable: true,
       value(this: HTMLDialogElement) {
         this.open = true;
+        // Like browsers, focus the first focusable element of the dialog.
+        this.querySelector<HTMLElement>('button, input, textarea')?.focus();
       },
     },
     close: {
@@ -136,6 +138,12 @@ describe('CreateCustomWidgetModal', () => {
     await waitFor(() => expect(archive).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('img').getAttribute('aria-label')).toContain(
       'minimum 3'
+    );
+  });
+  it('focuses the name field when the modal opens', () => {
+    mount();
+    expect(document.activeElement).toBe(
+      screen.getByRole('textbox', { name: /Nom du widget/u })
     );
   });
   it('reports a sandbox error other than an unavailable controller', async () => {
