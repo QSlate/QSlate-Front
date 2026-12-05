@@ -1,11 +1,19 @@
 'use client';
 
-import type { IChartApi, Time, UTCTimestamp } from 'lightweight-charts';
+import {
+  type IChartApi,
+  type ISeriesApi,
+  LineSeries,
+  LineStyle,
+  type Time,
+  type UTCTimestamp,
+} from 'lightweight-charts';
 import { useEffect, useRef } from 'react';
 
 import type { Candle } from '@/entities/dataset';
 
 import type { PriceMarker } from '../model/price-markers';
+import type { RenderedIndicator } from '../model/use-price-indicators';
 import {
   candleBar,
   type CandlestickChart,
@@ -23,6 +31,57 @@ export interface PriceChartCanvasProps {
   readonly onHover: (candle: Candle | null) => void;
   /** Candle picked with the keyboard: the crosshair moves onto it. */
   readonly focusTime?: number | null | undefined;
+  /** Indicator layers: price overlays, or one pane each below the chart. */
+  readonly indicators?: readonly RenderedIndicator[] | undefined;
+}
+
+/** Height of each indicator pane under the candles, in pixels. */
+const INDICATOR_PANE_HEIGHT = 76;
+const NO_INDICATORS: readonly RenderedIndicator[] = [];
+
+/**
+ * Replaces the indicator series: they are few and change only when a layer
+ * is edited, while the candles and volume series stay untouched.
+ */
+function drawIndicators(
+  chart: IChartApi,
+  previous: readonly ISeriesApi<'Line'>[],
+  indicators: readonly RenderedIndicator[]
+): ISeriesApi<'Line'>[] {
+  for (const series of previous) chart.removeSeries(series);
+  for (let pane = chart.panes().length - 1; pane >= 1; pane -= 1)
+    chart.removePane(pane);
+  const drawn: ISeriesApi<'Line'>[] = [];
+  let separate = 0;
+  for (const indicator of indicators) {
+    const pane = indicator.pane === 'price' ? 0 : (separate += 1);
+    for (const line of indicator.lines) {
+      const series = chart.addSeries(
+        LineSeries,
+        {
+          color: indicator.color,
+          lineWidth: line.secondary ? 1 : indicator.lineWidth,
+          lineStyle:
+            indicator.lineStyle === 'dashed' || line.secondary
+              ? LineStyle.Dashed
+              : LineStyle.Solid,
+          priceLineVisible: false,
+          lastValueVisible: !line.secondary,
+          crosshairMarkerVisible: !line.secondary,
+        },
+        pane
+      );
+      series.setData(
+        line.points.map((point) => ({
+          time: point.time as UTCTimestamp,
+          value: point.value,
+        }))
+      );
+      drawn.push(series);
+    }
+    if (pane > 0) chart.panes()[pane]?.setHeight(INDICATOR_PANE_HEIGHT);
+  }
+  return drawn;
 }
 
 function showSpan(
@@ -68,9 +127,14 @@ export function PriceChartCanvas({
   spanSeconds,
   onHover,
   focusTime = null,
+  indicators = NO_INDICATORS,
 }: PriceChartCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<CandlestickChart | null>(null);
+  const indicatorSeries = useRef<{
+    readonly chart: IChartApi;
+    readonly series: ISeriesApi<'Line'>[];
+  } | null>(null);
   const hoverRef = useRef(onHover);
   const dataRef = useRef({ candles, markers, spanSeconds });
 
@@ -129,6 +193,20 @@ export function PriceChartCanvas({
     const handle = chartRef.current;
     if (handle) showSpan(handle.chart, candles, spanSeconds);
   }, [candles, spanSeconds]);
+
+  useEffect(() => {
+    const handle = chartRef.current;
+    if (!handle) return;
+    // Series of a chart disposed meanwhile (StrictMode remount) are gone.
+    const previous =
+      indicatorSeries.current?.chart === handle.chart
+        ? indicatorSeries.current.series
+        : [];
+    indicatorSeries.current = {
+      chart: handle.chart,
+      series: drawIndicators(handle.chart, previous, indicators),
+    };
+  }, [indicators]);
 
   useEffect(() => {
     const handle = chartRef.current;

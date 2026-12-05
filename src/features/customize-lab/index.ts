@@ -1,7 +1,9 @@
 export {
+  type CustomWidgetSources,
   formulaInstances,
   useCustomWidget,
   useCustomWidgets,
+  useCustomWidgetSources,
   useDashboardInstances,
   withFormulaInstances,
 } from './api/custom-widgets';
@@ -45,5 +47,6 @@ export {
   DEFAULT_DASHBOARD_TEMPLATE,
   templateLayout,
 } from './model/dashboard-templates';
+export { computeCurve } from './model/formula-preview';
 export { usePlaceCustomWidget } from './model/use-place-custom-widget';
 export { CustomWidgetCurve } from './ui/custom-widget-curve';

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { type BacktestResult, EMPTY_METRICS } from '@/entities/backtest';
+import { useIndicatorStore } from '@/features/chart-indicators';
 import { apiClient } from '@/shared/api';
 import { renderWithQuery } from '@/shared/lib/test';
 
@@ -58,6 +59,7 @@ function withRun(result: BacktestResult | null) {
 
 afterEach(() => {
   cleanup();
+  useIndicatorStore.getState().reset();
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
@@ -200,5 +202,97 @@ describe('PriceChartWidget', () => {
         .className
     ).not.toContain('sr-only');
     expect(screen.getByRole('rowheader', { name: 'Janv. 2025' })).toBeTruthy();
+  });
+
+  function mockThreeCandles() {
+    vi.spyOn(apiClient, 'getMarketSymbols').mockResolvedValue({
+      items: [
+        {
+          symbol: 'ETH/USDT@1h',
+          name: 'Ether',
+          dataset_id: 'public-eth',
+          version_id: 'v2',
+          resolution: '1h',
+          live: false,
+        },
+      ],
+    });
+    vi.spyOn(apiClient, 'getMarketHistory').mockResolvedValue({
+      symbol: 'ETH/USDT',
+      resolution: '1h',
+      items: ['100', '102', '104'].map((close, index) => ({
+        time: new Date((START + index * HOUR) * 1_000).toISOString(),
+        open: '100',
+        high: '110',
+        low: '95',
+        close,
+        volume: '12',
+      })),
+      next_cursor: null,
+    });
+  }
+
+  it('shows indicator values in the legend and the data view', async () => {
+    withRun(RESULT);
+    mockThreeCandles();
+    useIndicatorStore.getState().add('sma');
+    const [sma] = useIndicatorStore.getState().indicators;
+    if (!sma) throw new Error('layer');
+    useIndicatorStore.getState().update(sma.id, { period: 2 });
+    renderWithQuery(<PriceChartWidget />);
+
+    const chart = await screen.findByRole('group', { name: /Bougies de/ });
+    // Legend at the last candle: SMA 2 of 102 and 104.
+    expect(chart.textContent).toContain('SMA 2 103');
+    expect(
+      screen.getByRole('button', { name: /Indicateurs/ }).textContent
+    ).toBe('Indicateurs · 1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Données' }));
+    expect(screen.getByRole('columnheader', { name: 'SMA 2' })).toBeTruthy();
+    const row = screen.getByRole('rowheader', {
+      name: 'Janv. 2025',
+    }).parentElement;
+    if (!row) throw new Error('row');
+    expect(within(row).getByText('103')).toBeTruthy();
+  });
+
+  it('flags a formula the local preview cannot draw', async () => {
+    withRun(RESULT);
+    mockThreeCandles();
+    vi.spyOn(apiClient, 'getCustomWidgets').mockResolvedValue({ items: [] });
+    vi.spyOn(apiClient, 'getCustomWidget').mockResolvedValue({
+      id: 'w1',
+      version_id: 'v1',
+      kind: 'custom',
+      name: 'Racine',
+      language: 'python',
+      source: 'sqrt(close)',
+      configuration: {},
+      created_at: '',
+      updated_at: '',
+    });
+    useIndicatorStore.getState().addFormula('w1', 'Racine');
+    renderWithQuery(<PriceChartWidget />);
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = true;
+        },
+      },
+      close: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = false;
+        },
+      },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: /Indicateurs/ }));
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /sort de l’aperçu local/u
+    );
   });
 });
