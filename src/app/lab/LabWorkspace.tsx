@@ -10,6 +10,7 @@ import { IconButton, Tooltip } from '@/shared/ui';
 import {
   CapitalChartWidget,
   DrawdownChartWidget,
+  FormulaEditorWidget,
   MaxDrawdownWidget,
   MonthlyReturnsWidget,
   NetReturnWidget,
@@ -42,6 +43,7 @@ const WIDGET_COMPONENTS: WidgetComponents = {
   drawdowns: DrawdownChartWidget,
   'monthly-returns': MonthlyReturnsWidget,
   'trade-distribution': TradeDistributionWidget,
+  'formula-editor': FormulaEditorWidget,
   trades: TradesTableWidget,
 };
 

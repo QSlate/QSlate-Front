@@ -3,6 +3,7 @@ export {
   DrawdownChartWidget,
   MonthlyReturnsWidget,
 } from './ui/chart-widgets';
+export { FormulaEditorWidget } from './ui/formula-editor-widget';
 export {
   MaxDrawdownWidget,
   NetReturnWidget,

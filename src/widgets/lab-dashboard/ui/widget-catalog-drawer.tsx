@@ -243,6 +243,30 @@ function WidgetPreview({ type }: { readonly type: LabWidgetType }) {
           ))}
         </ChartPreview>
       );
+    case 'formula-editor':
+      return (
+        <ChartPreview>
+          {[4, 12, 20].map((y, index) => (
+            <rect
+              key={y}
+              x="0"
+              y={y}
+              width={[70, 96, 54][index]}
+              height="4"
+              rx="2"
+              fill="var(--vio)"
+              opacity={0.35 + index * 0.15}
+            />
+          ))}
+          <polyline
+            points="0,42 18,36 36,40 54,30 72,33 90,24 108,27 140,18"
+            fill="none"
+            stroke="var(--a2)"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+        </ChartPreview>
+      );
     case 'trade-distribution':
       return (
         <ChartPreview>

@@ -7,6 +7,7 @@ import {
   Gauge,
   List,
   MonitorPlay,
+  SquareFunction,
   Target,
   TrendingDown,
   TrendingUp,
@@ -30,6 +31,7 @@ const ICONS = {
   'monthly-returns': CalendarDays,
   'trade-distribution': ChartColumn,
   trades: List,
+  'formula-editor': SquareFunction,
 } as const satisfies Record<BuiltInWidgetType, typeof TrendingUp>;
 
 export function WidgetIcon({ type }: { readonly type: LabWidgetType }) {

@@ -10,6 +10,7 @@ export type BuiltInWidgetType =
   | 'drawdowns'
   | 'monthly-returns'
   | 'trade-distribution'
+  | 'formula-editor'
   | 'trades';
 
 export type CustomWidgetType = `custom:${string}`;
