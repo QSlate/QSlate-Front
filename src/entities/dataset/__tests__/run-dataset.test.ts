@@ -37,6 +37,21 @@ describe('toRunDatasets', () => {
     expect(formatDatasetLabel(datasets[0]!)).toBe('ETH / USDT · 1 h');
     expect(formatDatasetLabel(datasets[1]!)).toBe('Mon CSV');
   });
+
+  it('labels every resolution Market Data serves', () => {
+    const [dataset] = toRunDatasets([
+      {
+        symbol: 'BTC/USDT@15m',
+        name: 'Bitcoin',
+        dataset_id: 'public-btc-usdt-15m',
+        version_id: 'p1',
+        resolution: '15m',
+        live: false,
+      },
+    ]);
+    expect(dataset?.resolution).toBe('15m');
+    expect(formatDatasetLabel(dataset!)).toBe('BTC / USDT · 15 min');
+  });
 });
 
 describe('fetchDatasetCoverageEnd', () => {

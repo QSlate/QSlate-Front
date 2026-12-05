@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { apiClient, type MarketCandle } from '@/shared/api';
 
+import { DEFAULT_RESOLUTION } from '../model/resolution';
 import type { RunDataset } from '../model/run-dataset';
 import { datasetKeys } from './dataset-queries';
 
@@ -49,7 +50,7 @@ export async function fetchDatasetCandles(
   from: number,
   to: number
 ): Promise<CandleSeries> {
-  const resolution = dataset.resolution ?? '1d';
+  const resolution = dataset.resolution ?? DEFAULT_RESOLUTION;
   const byTime = new Map<number, Candle>();
   let truncated = false;
   for (let start = from; start < to && !truncated; start += WINDOW_SECONDS) {

@@ -1,5 +1,7 @@
 import type { MarketSymbol } from '@/shared/api';
 
+import { formatResolution } from './resolution';
+
 export type RunDatasetSource = 'public' | 'custom';
 
 /** A dataset version a backtest can run on (GET /data/symbols). */
@@ -10,7 +12,8 @@ export interface RunDataset {
   readonly name: string;
   /** Market data symbol, e.g. `ETH/USDT@1h` or `custom:<id>`. */
   readonly symbol: string;
-  readonly resolution: '1h' | '1d' | null;
+  /** `15m`, `1h`, `1d`…, null for custom uploads (read daily). */
+  readonly resolution: string | null;
   readonly source: RunDatasetSource;
 }
 
@@ -51,5 +54,5 @@ export function formatDatasetLabel(dataset: RunDataset): string {
     ? dataset.name
     : (dataset.symbol.split('@')[0] ?? dataset.symbol).replace('/', ' / ');
   if (!dataset.resolution) return base;
-  return `${base} · ${dataset.resolution === '1h' ? '1 h' : '1 j'}`;
+  return `${base} · ${formatResolution(dataset.resolution)}`;
 }

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { apiClient, type MarketSymbol } from '@/shared/api';
 
+import { DEFAULT_RESOLUTION } from '../model/resolution';
 import { type RunDataset, toRunDatasets } from '../model/run-dataset';
 import { datasetKeys } from './dataset-queries';
 
@@ -49,7 +50,7 @@ export async function fetchDatasetCoverageEnd(
   dataset: RunDataset,
   now: number = Date.now()
 ): Promise<string | null> {
-  const resolution = dataset.resolution ?? '1d';
+  const resolution = dataset.resolution ?? DEFAULT_RESOLUTION;
   let end = Math.ceil(now / DAY_MS) * DAY_MS;
   for (let probe = 0; probe < MAX_PROBES; probe += 1) {
     const start = end - PROBE_WINDOW_DAYS * DAY_MS;

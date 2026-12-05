@@ -486,7 +486,8 @@ export interface MarketSymbol {
   name: string;
   dataset_id?: string;
   version_id?: string;
-  resolution?: '1h' | '1d';
+  /** Candle length of the dataset: `15m`, `1h`, `1d`… */
+  resolution?: string;
   live: boolean;
 }
 

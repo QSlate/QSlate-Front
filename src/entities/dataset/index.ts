@@ -18,6 +18,11 @@ export {
 } from './api/run-dataset-queries';
 export { formatCandleCount, isRunnableDataset } from './model/dataset';
 export {
+  DEFAULT_RESOLUTION,
+  formatResolution,
+  resolutionSeconds,
+} from './model/resolution';
+export {
   formatDatasetLabel,
   type RunDataset,
   type RunDatasetSource,
