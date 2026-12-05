@@ -51,6 +51,7 @@ const COMPONENTS: WidgetComponents = {
   'monthly-returns': Empty,
   'trade-distribution': Empty,
   trades: Empty,
+  'formula-editor': Empty,
 };
 
 const SUMMARY = {

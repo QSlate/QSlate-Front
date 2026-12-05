@@ -113,6 +113,17 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
     minSize: { w: 3, h: 4 },
   },
   {
+    type: 'formula-editor',
+    followsReplay: true,
+    title: 'Éditeur de formule',
+    description:
+      'Écris une formule sur les bougies du backtest, vois sa courbe et superpose-la au graphique de prix.',
+    category: 'market',
+    tone: 'vio',
+    defaultSize: { w: 6, h: 9 },
+    minSize: { w: 4, h: 7 },
+  },
+  {
     type: 'trades',
     followsReplay: true,
     title: 'Trades',

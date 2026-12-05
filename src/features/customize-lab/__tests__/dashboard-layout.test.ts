@@ -11,11 +11,12 @@ import {
 } from '../model/dashboard-layout';
 
 describe('dashboard layout', () => {
-  it('places every widget but the opt-in price chart and replay by default', () => {
+  it('places every widget but the opt-in price chart, replay and formula editor by default', () => {
     expect(DEFAULT_DASHBOARD_LAYOUT).toHaveLength(9);
     expect(availableWidgets(DEFAULT_DASHBOARD_LAYOUT)).toEqual([
       'price-chart',
       'replay',
+      'formula-editor',
     ]);
   });
 
