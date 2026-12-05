@@ -1,5 +1,6 @@
 'use client';
 
+import { Activity } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { type KeyboardEvent, useMemo, useState } from 'react';
 
@@ -10,8 +11,13 @@ import {
   type RunDataset,
   useDatasetCandles,
 } from '@/entities/dataset';
+import {
+  type FormulaOption,
+  IndicatorsDrawer,
+} from '@/features/chart-indicators';
+import { useCustomWidgets } from '@/features/customize-lab';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
-import { SegmentedControl } from '@/shared/ui';
+import { Button, SegmentedControl } from '@/shared/ui';
 
 import { priceSummary } from '../model/chart-summaries';
 import {
@@ -22,9 +28,10 @@ import {
 } from '../model/format';
 import { tradeMarkers } from '../model/price-markers';
 import { runRange, useRunDataset } from '../model/run-dataset';
+import { usePriceIndicators } from '../model/use-price-indicators';
 import { useResultView } from '../model/use-result-view';
 import { ChartDataView } from './chart-data-view';
-import { OhlcLegend } from './ohlc-legend';
+import { type IndicatorReading, OhlcLegend } from './ohlc-legend';
 import {
   ResultEmpty,
   ResultError,
@@ -56,11 +63,18 @@ const SPANS: readonly {
 ];
 
 /** Spoken reading of one candle for the keyboard explorer. */
-function describeCandle(candle: Candle): string {
+function describeCandle(
+  candle: Candle,
+  readings: readonly IndicatorReading[]
+): string {
+  const indicators = readings
+    .map((reading) => ` ${reading.label} ${reading.value}.`)
+    .join('');
   return (
     `${formatDayTime(candle.time)} : ouverture ${formatPrice(candle.open)}, ` +
     `plus haut ${formatPrice(candle.high)}, plus bas ${formatPrice(candle.low)}, ` +
-    `clôture ${formatPrice(candle.close)}, volume ${formatAmount(candle.volume)}.`
+    `clôture ${formatPrice(candle.close)}, volume ${formatAmount(candle.volume)}.` +
+    indicators
   );
 }
 
@@ -93,12 +107,20 @@ function nextIndex(
   }
 }
 
-/** Monthly OHLCV rows of the hidden data table. */
-function monthlyRows(candles: readonly Candle[]) {
+/**
+ * Monthly OHLCV rows of the data table, then the value of each indicator
+ * line at the month's last candle.
+ */
+function monthlyRows(
+  candles: readonly Candle[],
+  extra: (time: number) => readonly string[]
+) {
   const months = new Map<string, Candle>();
+  const lastTimes = new Map<string, number>();
   for (const candle of candles) {
     const date = new Date(candle.time * 1_000);
     const key = `${date.getUTCFullYear()}-${date.getUTCMonth()}`;
+    lastTimes.set(key, candle.time);
     const month = months.get(key);
     months.set(
       key,
@@ -113,7 +135,7 @@ function monthlyRows(candles: readonly Candle[]) {
         : candle
     );
   }
-  return [...months.values()].map((month) => {
+  return [...months.entries()].map(([key, month]) => {
     const date = new Date(month.time * 1_000);
     return [
       `${MONTH_LABELS[date.getUTCMonth()]} ${date.getUTCFullYear()}`,
@@ -122,6 +144,7 @@ function monthlyRows(candles: readonly Candle[]) {
       formatPrice(month.low),
       formatPrice(month.close),
       formatAmount(month.volume),
+      ...extra(lastTimes.get(key) ?? month.time),
     ];
   });
 }
@@ -146,6 +169,46 @@ function PriceChart({ result, dataset }: PriceChartProps) {
       ),
     [result.trades, candles]
   );
+  const [indicatorsOpen, setIndicatorsOpen] = useState(false);
+  const indicators = usePriceIndicators(candles);
+  const customWidgets = useCustomWidgets(indicatorsOpen);
+  const formulas = useMemo<readonly FormulaOption[]>(
+    () =>
+      (customWidgets.data ?? []).map((widget) => ({
+        id: widget.id,
+        name: widget.name,
+      })),
+    [customWidgets.data]
+  );
+  // Value of every drawn line by candle time, for the legend and the table.
+  const lineValues = useMemo(
+    () =>
+      indicators.rendered.flatMap((indicator) =>
+        indicator.lines.map((line) => ({
+          key: line.key,
+          label: line.label,
+          color: indicator.color,
+          byTime: new Map(
+            line.points.map((point) => [point.time, point.value])
+          ),
+        }))
+      ),
+    [indicators.rendered]
+  );
+  const readingsAt = (time: number): readonly IndicatorReading[] =>
+    lineValues.flatMap((line) => {
+      const value = line.byTime.get(time);
+      return value === undefined
+        ? []
+        : [
+            {
+              key: line.key,
+              label: line.label,
+              color: line.color,
+              value: formatPrice(value),
+            },
+          ];
+    });
 
   if (!range) {
     return (
@@ -182,76 +245,111 @@ function PriceChart({ result, dataset }: PriceChartProps) {
   };
 
   return (
-    <ChartDataView
-      label="Graphique de prix"
-      summary={priceSummary(candles)}
-      table={{
-        caption: `Prix mensuels de ${formatDatasetLabel(dataset)} : ouverture, plus haut, plus bas, clôture et volume`,
-        headers: [
-          'Mois',
-          'Ouverture',
-          'Plus haut',
-          'Plus bas',
-          'Clôture',
-          'Volume',
-        ],
-        rows: monthlyRows(candles),
-      }}
-      toolbar={
-        <>
-          <span className="min-w-0 truncate font-medium text-fg-2">
-            {formatDatasetLabel(dataset)}
-          </span>
-          {markers.length > 0 ? (
-            <span aria-hidden="true" className="flex items-center gap-2">
-              <span className="text-gain">▲ achat</span>
-              <span className="text-loss">▼ vente</span>
+    <>
+      <ChartDataView
+        label="Graphique de prix"
+        summary={priceSummary(candles)}
+        table={{
+          caption: `Prix mensuels de ${formatDatasetLabel(dataset)} : ouverture, plus haut, plus bas, clôture et volume`,
+          headers: [
+            'Mois',
+            'Ouverture',
+            'Plus haut',
+            'Plus bas',
+            'Clôture',
+            'Volume',
+            ...lineValues.map((line) => line.label),
+          ],
+          rows: monthlyRows(candles, (time) =>
+            lineValues.map((line) => {
+              const value = line.byTime.get(time);
+              return value === undefined ? '—' : formatPrice(value);
+            })
+          ),
+        }}
+        toolbar={
+          <>
+            <span className="min-w-0 truncate font-medium text-fg-2">
+              {formatDatasetLabel(dataset)}
             </span>
-          ) : null}
-          {query.data?.truncated ? (
-            <span>Période tronquée aux premières bougies</span>
-          ) : null}
-          <SegmentedControl
-            label="Période affichée"
-            size="sm"
-            mono
-            className="ml-auto"
-            options={SPANS.map(({ value, label, ariaLabel }) => ({
-              value,
-              label,
-              ariaLabel,
-            }))}
-            value={span}
-            onValueChange={setSpan}
-          />
-        </>
-      }
-    >
-      {(describedBy) => (
-        <div
-          tabIndex={0}
-          role="group"
-          aria-roledescription="graphique"
-          aria-label={`Bougies de ${formatDatasetLabel(dataset)}. Flèches gauche et droite pour parcourir les bougies, Page précédente et suivante pour sauter de 10, Début et Fin pour les extrémités.`}
-          aria-describedby={describedBy}
-          onKeyDown={handleKeyDown}
-          onBlur={() => setFocusIndex(null)}
-          className={cn('absolute inset-0 rounded-lg', FOCUS_RING)}
-        >
-          <PriceChartCanvas
-            candles={candles}
-            markers={markers}
-            spanSeconds={spanSeconds}
-            onHover={setHovered}
-            focusTime={focused?.time ?? null}
-          />
-          {legendCandle ? <OhlcLegend candle={legendCandle} /> : null}
-          <p aria-live="polite" aria-atomic="true" className="sr-only">
-            {focused ? describeCandle(focused) : ''}
-          </p>
-        </div>
-      )}
-    </ChartDataView>
+            {markers.length > 0 ? (
+              <span aria-hidden="true" className="flex items-center gap-2">
+                <span className="text-gain">▲ achat</span>
+                <span className="text-loss">▼ vente</span>
+              </span>
+            ) : null}
+            {query.data?.truncated ? (
+              <span>Période tronquée aux premières bougies</span>
+            ) : null}
+            <Button
+              size="sm"
+              variant="quiet"
+              leadingIcon={<Activity size={13} />}
+              aria-haspopup="dialog"
+              className="ml-auto"
+              onClick={() => setIndicatorsOpen(true)}
+            >
+              Indicateurs
+              {indicators.layers.length > 0 ? (
+                <span className="font-mono text-fg-3">
+                  {' '}
+                  · {indicators.layers.length}
+                </span>
+              ) : null}
+            </Button>
+            <SegmentedControl
+              label="Période affichée"
+              size="sm"
+              mono
+              options={SPANS.map(({ value, label, ariaLabel }) => ({
+                value,
+                label,
+                ariaLabel,
+              }))}
+              value={span}
+              onValueChange={setSpan}
+            />
+          </>
+        }
+      >
+        {(describedBy) => (
+          <div
+            tabIndex={0}
+            role="group"
+            aria-roledescription="graphique"
+            aria-label={`Bougies de ${formatDatasetLabel(dataset)}. Flèches gauche et droite pour parcourir les bougies, Page précédente et suivante pour sauter de 10, Début et Fin pour les extrémités.`}
+            aria-describedby={describedBy}
+            onKeyDown={handleKeyDown}
+            onBlur={() => setFocusIndex(null)}
+            className={cn('absolute inset-0 rounded-lg', FOCUS_RING)}
+          >
+            <PriceChartCanvas
+              candles={candles}
+              markers={markers}
+              spanSeconds={spanSeconds}
+              onHover={setHovered}
+              focusTime={focused?.time ?? null}
+              indicators={indicators.rendered}
+            />
+            {legendCandle ? (
+              <OhlcLegend
+                candle={legendCandle}
+                indicators={readingsAt(legendCandle.time)}
+              />
+            ) : null}
+            <p aria-live="polite" aria-atomic="true" className="sr-only">
+              {focused ? describeCandle(focused, readingsAt(focused.time)) : ''}
+            </p>
+          </div>
+        )}
+      </ChartDataView>
+      <IndicatorsDrawer
+        open={indicatorsOpen}
+        onClose={() => setIndicatorsOpen(false)}
+        formulas={formulas}
+        problems={indicators.problems}
+      />
+    </>
   );
 }
 
