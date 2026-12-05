@@ -36,7 +36,7 @@ export interface DialogProps {
 
 /**
  * Modal dialog built on the native `<dialog>` element: focus is moved inside
- * and contained by the browser, Escape and backdrop clicks request a close,
+ * (to the `data-autofocus` element when present) and contained by the browser, Escape and backdrop clicks request a close,
  * page scrolling is locked, and focus returns to the opener on unmount.
  */
 export function Dialog({
@@ -57,6 +57,9 @@ export function Dialog({
     const dialog = ref.current;
     const previous = document.activeElement;
     dialog?.showModal();
+    // showModal() focuses the first focusable element (the close button):
+    // move focus to the field marked `data-autofocus`, when there is one.
+    dialog?.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     const unlockScroll = lockScroll(document.body);
     return () => {
       dialog?.close();
