@@ -9,7 +9,7 @@ import {
   type Trade,
 } from '@/entities/backtest';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
-import { Button, SegmentedControl } from '@/shared/ui';
+import { Button, ChartDataView, SegmentedControl } from '@/shared/ui';
 
 import { distributionSummary } from '../model/chart-summaries';
 import {
@@ -20,7 +20,6 @@ import {
 } from '../model/format';
 import { type ReplayMoment, useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
-import { ChartDataView } from './chart-data-view';
 import {
   ResultEmpty,
   ResultError,

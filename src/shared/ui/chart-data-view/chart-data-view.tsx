@@ -3,7 +3,9 @@
 import { type ReactNode, useId, useState } from 'react';
 
 import { cn } from '@/shared/lib/class-names';
-import { ChartDataTable, SegmentedControl } from '@/shared/ui';
+
+import { ChartDataTable } from '../chart-data-table';
+import { SegmentedControl } from '../segmented-control';
 
 type ViewMode = 'chart' | 'data';
 

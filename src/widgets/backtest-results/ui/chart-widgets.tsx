@@ -7,6 +7,7 @@ import {
   computeMonthlyReturns,
   type EquityPoint,
 } from '@/entities/backtest';
+import { ChartDataView } from '@/shared/ui';
 
 import {
   capitalSummary,
@@ -24,7 +25,6 @@ import {
 } from '../model/format';
 import { useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
-import { ChartDataView } from './chart-data-view';
 import {
   ResultEmpty,
   ResultError,

@@ -27,6 +27,7 @@ import {
 import { useLabStore } from '@/features/lab-state';
 import {
   Button,
+  ChartDataView,
   Dialog,
   Input,
   SegmentedControl,
@@ -43,7 +44,6 @@ import {
 import { runRange, useRunDataset } from '../model/run-dataset';
 import { useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
-import { ChartDataView } from './chart-data-view';
 import {
   ResultEmpty,
   ResultError,
