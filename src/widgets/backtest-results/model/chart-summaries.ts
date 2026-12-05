@@ -81,7 +81,11 @@ export function drawdownSummary(equity: readonly EquityPoint[]): string {
   );
 }
 
-export function monthlySummary(months: readonly MonthlyReturn[]): string {
+/** `partial`: the last month, still running at the replay cursor. */
+export function monthlySummary(
+  months: readonly MonthlyReturn[],
+  partial: MonthlyReturn | null = null
+): string {
   const range = extremes(months, (month) => month.returnPct);
   if (!range) return 'Aucun mois complet.';
   const positive = months.filter((month) => month.returnPct > 0).length;
@@ -89,8 +93,13 @@ export function monthlySummary(months: readonly MonthlyReturn[]): string {
   return (
     `${months.length} mois : ${positive} en hausse, ${negative} en baisse. ` +
     `Meilleur mois : ${monthName(range.high)} (${signed(range.high.returnPct)}). ` +
-    `Pire mois : ${monthName(range.low)} (${signed(range.low.returnPct)}).`
+    `Pire mois : ${monthName(range.low)} (${signed(range.low.returnPct)}).` +
+    (partial ? ` ${capitalize(monthName(partial))} est en cours.` : '')
   );
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function priceSummary(candles: readonly Candle[]): string {

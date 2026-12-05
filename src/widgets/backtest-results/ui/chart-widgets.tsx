@@ -2,11 +2,8 @@
 
 import { Fragment, type ReactNode, useMemo } from 'react';
 
-import {
-  type BacktestResult,
-  computeMonthlyReturns,
-  type EquityPoint,
-} from '@/entities/backtest';
+import { type BacktestResult, type EquityPoint } from '@/entities/backtest';
+import { cn } from '@/shared/lib/class-names';
 import { ChartDataView } from '@/shared/ui';
 
 import {
@@ -23,6 +20,7 @@ import {
   formatUsd,
   MONTH_LABELS,
 } from '../model/format';
+import { monthsSeen } from '../model/replay-results';
 import { useReplayMoment } from '../model/use-replay-moment';
 import { useResultView } from '../model/use-result-view';
 import {
@@ -251,13 +249,21 @@ function signOf(value: number): string {
 }
 
 function MonthlyHeatmap({ result }: { readonly result: BacktestResult }) {
-  const months = useMemo(
-    () => computeMonthlyReturns(result.equity),
-    [result.equity]
+  const moment = useReplayMoment(result);
+  const equityCount = moment?.snapshot.equityCount ?? result.equity.length;
+  const { months, partial } = useMemo(
+    () => monthsSeen(result.equity, equityCount),
+    [result.equity, equityCount]
   );
   if (months.length === 0) {
     return (
-      <ResultUnavailable description="La courbe de capital est trop courte pour un mois complet." />
+      <ResultUnavailable
+        description={
+          moment
+            ? 'Aucun point de capital à cet instant du replay.'
+            : 'La courbe de capital est trop courte pour un mois complet.'
+        }
+      />
     );
   }
   const years = [...new Set(months.map((month) => month.year))];
@@ -271,12 +277,12 @@ function MonthlyHeatmap({ result }: { readonly result: BacktestResult }) {
   return (
     <ChartDataView
       label="Rendements mensuels"
-      summary={monthlySummary(months)}
+      summary={monthlySummary(months, partial)}
       table={{
         caption: 'Rendement de chaque mois, en pourcentage',
         headers: ['Mois', 'Rendement (%)'],
         rows: months.map((month) => [
-          `${MONTH_LABELS[month.month]} ${month.year}`,
+          `${MONTH_LABELS[month.month]} ${month.year}${month === partial ? ' (en cours)' : ''}`,
           formatSignedPercent(month.returnPct),
         ]),
       }}
@@ -309,15 +315,20 @@ function MonthlyHeatmap({ result }: { readonly result: BacktestResult }) {
                 <span className="text-fg-2">{year}</span>
                 {MONTH_LABELS.map((label, month) => {
                   const cell = byKey.get(`${year}-${month}`);
+                  const running = cell !== undefined && cell === partial;
                   return (
                     <span
                       key={label}
                       title={
                         cell
-                          ? `${label} ${year} : ${formatSignedPercent(cell.returnPct)}`
+                          ? `${label} ${year} : ${formatSignedPercent(cell.returnPct)}${running ? ' (mois en cours)' : ''}`
                           : `${label} ${year} : pas de données`
                       }
-                      className="grid h-[26px] min-w-0 place-items-center overflow-hidden rounded-md bg-sunken text-[9.5px] text-fg"
+                      className={cn(
+                        'grid h-[26px] min-w-0 place-items-center overflow-hidden rounded-md bg-sunken text-[9.5px] text-fg',
+                        running &&
+                          'outline-dashed outline-1 -outline-offset-1 outline-fg-2'
+                      )}
                       // The cell color encodes the return: a computed mix.
                       style={
                         cell

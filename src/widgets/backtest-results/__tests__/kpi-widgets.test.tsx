@@ -15,7 +15,7 @@ import {
   useReplayCursorStore,
 } from '@/entities/backtest';
 
-import { CapitalChartWidget } from '../ui/chart-widgets';
+import { CapitalChartWidget, MonthlyReturnsWidget } from '../ui/chart-widgets';
 import {
   MaxDrawdownWidget,
   NetReturnWidget,
@@ -337,6 +337,54 @@ describe('result widgets during a replay', () => {
 
     expect(
       screen.getByText('Aucun trade ouvert à cet instant du replay.')
+    ).toBeTruthy();
+  });
+
+  it('shows the monthly returns known at the cursor, the last one running', () => {
+    const at = (iso: string) => Date.parse(iso) / 1_000;
+    withResult({
+      ...REPLAYED,
+      equity: [
+        { time: at('2025-01-01T00:00:00Z'), equity: 10_000, drawdownPct: 0 },
+        { time: at('2025-01-31T00:00:00Z'), equity: 10_500, drawdownPct: 0 },
+        { time: at('2025-02-10T00:00:00Z'), equity: 10_290, drawdownPct: -2 },
+        { time: at('2025-02-28T00:00:00Z'), equity: 11_000, drawdownPct: 0 },
+        { time: at('2025-03-10T00:00:00Z'), equity: 11_550, drawdownPct: 0 },
+      ],
+    });
+    render(<MonthlyReturnsWidget />);
+    const rows = () =>
+      within(
+        screen.getByRole('table', {
+          name: 'Rendement de chaque mois, en pourcentage',
+          hidden: true,
+        })
+      )
+        .getAllByRole('row', { hidden: true })
+        .slice(1)
+        .map((row) => row.textContent?.replace(/[\u00a0\u202f]/gu, ' '));
+
+    replayAt(at('2025-02-10T00:00:00Z'));
+    expect(rows()).toEqual([
+      'Janv. 2025▲ +5,0 %',
+      'Févr. 2025 (en cours)▼ −2,0 %',
+    ]);
+    expect(screen.getByText(/Févr\. 2025 est en cours\.$/u)).toBeTruthy();
+    expect(
+      screen.getByTitle(/^Févr\. 2025 : .*2,0 % \(mois en cours\)$/u)
+    ).toBeTruthy();
+
+    act(() => useReplayCursorStore.getState().leave());
+    expect(rows()).toHaveLength(3);
+    expect(rows().some((row) => row?.includes('en cours'))).toBe(false);
+  });
+
+  it('says so before the first equity point of a replay', () => {
+    withResult(REPLAYED);
+    render(<MonthlyReturnsWidget />);
+    replayAt(T0 - 1);
+    expect(
+      screen.getByText('Aucun point de capital à cet instant du replay.')
     ).toBeTruthy();
   });
 

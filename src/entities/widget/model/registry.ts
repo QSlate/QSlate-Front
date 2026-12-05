@@ -94,6 +94,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'monthly-returns',
+    followsReplay: true,
     title: 'Rendements mensuels',
     description:
       'Rendement de chaque mois, calculé à partir de la courbe de capital.',
