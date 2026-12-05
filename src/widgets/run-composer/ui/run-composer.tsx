@@ -17,6 +17,10 @@ import {
 
 import { formatDatasetLabel } from '@/entities/dataset';
 import {
+  RiskAcknowledgmentDialog,
+  useRiskGate,
+} from '@/features/acknowledge-risk';
+import {
   isPeriodPreset,
   PERIOD_LABELS,
   PERIOD_PRESETS,
@@ -83,6 +87,8 @@ export function RunComposer() {
     stop,
   } = model;
   const announce = useComposerNotice((state) => state.announce);
+  const riskGate = useRiskGate();
+  const { guard } = riskGate;
   const shortcut = useSyncExternalStore(
     subscribePlatform,
     getPlatformShortcut,
@@ -100,10 +106,10 @@ export function RunComposer() {
       } else if (!canRun) {
         announce(blockReason?.message ?? 'Lancement indisponible.');
       } else {
-        submit();
+        guard(submit);
       }
     };
-  }, [announce, blockReason, canRun, isRunning, submit]);
+  }, [announce, blockReason, canRun, guard, isRunning, submit]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -311,7 +317,7 @@ export function RunComposer() {
             onClick={() => {
               if (isCancelling) return;
               if (isRunning) stop();
-              else if (canRun) submit();
+              else if (canRun) guard(submit);
             }}
             className="h-9 min-w-[112px] px-4"
           >
@@ -325,11 +331,17 @@ export function RunComposer() {
         model={model}
         onOptimize={() => {
           setAdvancedOpen(false);
-          setOptimizing(true);
+          guard(() => setOptimizing(true));
         }}
       />
       {optimizing ? (
         <OptimizeDialog model={model} onClose={() => setOptimizing(false)} />
+      ) : null}
+      {riskGate.isPrompting ? (
+        <RiskAcknowledgmentDialog
+          onAccept={riskGate.accept}
+          onClose={riskGate.dismiss}
+        />
       ) : null}
     </div>
   );

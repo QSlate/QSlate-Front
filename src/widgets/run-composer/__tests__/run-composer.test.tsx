@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useRiskConsentStore } from '@/entities/legal';
 import { useComposerStore } from '@/features/compose-backtest';
 import {
   apiClient,
@@ -78,7 +79,20 @@ async function launchButton() {
   return screen.findByRole('button', { name: /Lancer/ });
 }
 
+const showModal = vi.fn(function (this: HTMLDialogElement) {
+  this.open = true;
+});
+const closeDialog = vi.fn(function (this: HTMLDialogElement) {
+  this.open = false;
+});
+
 beforeEach(() => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value: showModal },
+    close: { configurable: true, value: closeDialog },
+  });
+  useRiskConsentStore.getState().reset();
+  useRiskConsentStore.getState().acknowledge('anonymous');
   useComposerStore.setState({ selections: {} });
   useComposerNotice.getState().clear();
   mockStatus.mockReturnValue('idle');
@@ -226,6 +240,56 @@ describe('RunComposer', () => {
 
     fireEvent.click(await launchButton());
     expect(mockRun).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks for the AMF risk acknowledgment before the first run', async () => {
+    useRiskConsentStore.getState().reset();
+    mockCatalog([STRATEGY], [DATASET]);
+    renderComposer();
+    await screen.findByText('v3');
+    await waitFor(async () =>
+      expect((await launchButton()).hasAttribute('aria-disabled')).toBe(false)
+    );
+
+    fireEvent.click(await launchButton());
+
+    expect(mockRun).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog', {
+      name: 'Avertissement sur les risques',
+    });
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    expect(mockRun).not.toHaveBeenCalled();
+
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /J'ai lu et compris/ })
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Accepter et continuer' })
+    );
+
+    expect(mockRun).toHaveBeenCalledTimes(1);
+    expect(dialog.isConnected).toBe(false);
+
+    fireEvent.click(await launchButton());
+    expect(mockRun).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('runs nothing when the risk acknowledgment is cancelled', async () => {
+    useRiskConsentStore.getState().reset();
+    mockCatalog([STRATEGY], [DATASET]);
+    renderComposer();
+    await screen.findByText('v3');
+    await waitFor(async () =>
+      expect((await launchButton()).hasAttribute('aria-disabled')).toBe(false)
+    );
+
+    fireEvent.keyDown(window, { key: 'Enter', ctrlKey: true });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Annuler' })[0]!);
+
+    expect(mockRun).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(useRiskConsentStore.getState().consents).toEqual({});
   });
 
   it('keeps one button that swaps Lancer and Arrêter without losing focus', async () => {

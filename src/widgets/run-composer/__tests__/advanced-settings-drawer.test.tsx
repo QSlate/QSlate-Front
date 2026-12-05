@@ -18,6 +18,7 @@ import {
   vi,
 } from 'vitest';
 
+import { useRiskConsentStore } from '@/entities/legal';
 import { useComposerStore } from '@/features/compose-backtest';
 import { apiClient } from '@/shared/api';
 
@@ -61,6 +62,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
+  useRiskConsentStore.getState().acknowledge('anonymous');
   useComposerStore.setState({ selections: {} });
   vi.spyOn(apiClient, 'getStrategies').mockResolvedValue({
     items: [STRATEGY],
