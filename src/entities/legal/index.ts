@@ -16,3 +16,8 @@ export {
   selectDisclaimerLanguage,
   useRiskConsentStore,
 } from './model/use-risk-consent-store';
+export {
+  DisclaimerLanguageToggle,
+  useDisclaimerLanguage,
+} from './ui/disclaimer-language-toggle';
+export { RiskDisclaimerNotice } from './ui/risk-disclaimer-notice';
