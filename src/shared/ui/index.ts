@@ -7,6 +7,7 @@ export * from './chart-data-table';
 export * from './dialog';
 export * from './drawer';
 export * from './empty-state';
+export * from './error-boundary';
 export * from './icon-button';
 export * from './input';
 export * from './kbd';
