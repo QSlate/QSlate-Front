@@ -16,6 +16,13 @@ export {
   useDatasetCoverageEnd,
   useRunDatasets,
 } from './api/run-dataset-queries';
+export { MAX_SYMBOL_QUERY_LENGTH, useSymbolSearch } from './api/symbol-search';
+export {
+  ASSET_CLASS_LABELS,
+  ASSET_CLASSES,
+  type AssetClass,
+  assetClassOf,
+} from './model/asset-class';
 export { formatCandleCount, isRunnableDataset } from './model/dataset';
 export {
   DEFAULT_RESOLUTION,
