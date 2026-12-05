@@ -94,6 +94,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'monthly-returns',
+    followsReplay: true,
     title: 'Rendements mensuels',
     description:
       'Rendement de chaque mois, calculé à partir de la courbe de capital.',
@@ -104,6 +105,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'trade-distribution',
+    followsReplay: true,
     title: 'Répartition des trades',
     description:
       'Nombre de trades par tranche de rendement : les gros gains et les grosses pertes sautent aux yeux.',

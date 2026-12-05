@@ -56,6 +56,17 @@ describe('chart summaries', () => {
     );
   });
 
+  it('names the month still running at the replay cursor', () => {
+    const running = { year: 2025, month: 1, returnPct: -2 };
+    const summary = monthlySummary(
+      [{ year: 2025, month: 0, returnPct: 5 }, running],
+      running
+    );
+    expect(plain(summary)).toBe(
+      '2 mois : 1 en hausse, 1 en baisse. Meilleur mois : janv. 2025 (+5,0 %). Pire mois : févr. 2025 (−2,0 %). Févr. 2025 est en cours.'
+    );
+  });
+
   it('reads the price range of the candles', () => {
     const summary = priceSummary([
       { time: START, open: 100, high: 110, low: 95, close: 105, volume: 1 },
