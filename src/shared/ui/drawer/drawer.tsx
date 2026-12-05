@@ -4,7 +4,7 @@ import { X } from 'lucide-react';
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 
 import { cn } from '@/shared/lib/class-names';
-import { isEscapeConsumed, lockScroll } from '@/shared/lib/dom';
+import { isEscapeConsumed, lockScroll, restoreFocus } from '@/shared/lib/dom';
 
 import { IconButton } from '../icon-button';
 
@@ -53,8 +53,7 @@ function DrawerPanel({
     return () => {
       dialog?.close();
       unlockScroll();
-      if (previous instanceof HTMLElement && previous.isConnected)
-        previous.focus();
+      restoreFocus(previous);
     };
   }, []);
 
