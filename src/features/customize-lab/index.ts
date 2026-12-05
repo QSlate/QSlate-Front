@@ -58,3 +58,4 @@ export {
 } from './model/formula-preview';
 export { usePlaceCustomWidget } from './model/use-place-custom-widget';
 export { CustomWidgetCurve } from './ui/custom-widget-curve';
+export { DeleteCustomWidgetDialog } from './ui/delete-custom-widget-dialog';
