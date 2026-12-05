@@ -17,7 +17,7 @@ import {
 } from '@/features/chart-indicators';
 import { useCustomWidgets } from '@/features/customize-lab';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
-import { Button, SegmentedControl } from '@/shared/ui';
+import { Button, ChartDataView, SegmentedControl } from '@/shared/ui';
 
 import { priceSummary } from '../model/chart-summaries';
 import {
@@ -30,7 +30,6 @@ import { tradeMarkers } from '../model/price-markers';
 import { runRange, useRunDataset } from '../model/run-dataset';
 import { usePriceIndicators } from '../model/use-price-indicators';
 import { useResultView } from '../model/use-result-view';
-import { ChartDataView } from './chart-data-view';
 import { type IndicatorReading, OhlcLegend } from './ohlc-legend';
 import {
   ResultEmpty,
