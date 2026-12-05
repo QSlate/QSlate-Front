@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type BacktestResult, EMPTY_METRICS } from '@/entities/backtest';
+import {
+  type BacktestResult,
+  EMPTY_METRICS,
+  useReplayCursorStore,
+} from '@/entities/backtest';
 import { apiClient } from '@/shared/api';
 import { renderWithQuery } from '@/shared/lib/test';
 
@@ -107,6 +111,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  useReplayCursorStore.setState({ cursor: null, leaveCount: 0 });
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   vi.clearAllMocks();
@@ -195,5 +200,42 @@ describe('ReplayWidget', () => {
     const stop = screen.getByRole('switch', { name: 'Pause sur les trades' });
     fireEvent.click(stop);
     expect(stop.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('shares its cursor with the dashboard and rewinds when the user leaves', async () => {
+    withRun(RESULT);
+    mockMarket();
+    renderWithQuery(<ReplayWidget />);
+    const next = await screen.findByRole('button', { name: 'Bougie suivante' });
+    // The intro shows no moment yet: nothing is shared.
+    expect(useReplayCursorStore.getState().cursor).toBeNull();
+
+    fireEvent.click(next);
+    fireEvent.click(next);
+    expect(useReplayCursorStore.getState().cursor).toEqual({
+      backtestId: 'bt',
+      time: START + 2 * HOUR,
+      playing: false,
+    });
+
+    act(() => useReplayCursorStore.getState().leave());
+    expect(slider()).toHaveProperty('value', '0');
+    expect(
+      screen.getByRole('button', { name: 'Lancer le replay' })
+    ).toBeTruthy();
+    expect(useReplayCursorStore.getState().cursor).toBeNull();
+  });
+
+  it('stops sharing its cursor when it unmounts', async () => {
+    withRun(RESULT);
+    mockMarket();
+    const view = renderWithQuery(<ReplayWidget />);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Bougie suivante' })
+    );
+    expect(useReplayCursorStore.getState().cursor).not.toBeNull();
+
+    view.unmount();
+    expect(useReplayCursorStore.getState().cursor).toBeNull();
   });
 });

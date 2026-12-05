@@ -8,6 +8,7 @@ import type {
 export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   {
     type: 'net-return',
+    followsReplay: true,
     title: 'Rendement net',
     description:
       'Gain ou perte total en % du capital de départ, frais inclus, sur toute la période testée.',
@@ -18,6 +19,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'max-drawdown',
+    followsReplay: true,
     title: 'Baisse maximale',
     description:
       'La plus forte chute du capital entre un sommet et le creux qui suit. Plus elle est faible, moins la stratégie est risquée.',
@@ -28,6 +30,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'sharpe',
+    followsReplay: true,
     title: 'Ratio de Sharpe',
     description:
       'Rendement obtenu par unité de risque. Au-dessus de 1 c’est bien, au-dessus de 2 c’est excellent.',
@@ -38,6 +41,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'win-rate',
+    followsReplay: true,
     title: 'Trades gagnants',
     description: 'Part des trades clôturés avec un gain.',
     category: 'trades',
@@ -47,6 +51,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'capital-chart',
+    followsReplay: true,
     title: 'Capital',
     description:
       'Évolution du capital au fil du temps, avec les entrées en position.',
@@ -77,6 +82,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'drawdowns',
+    followsReplay: true,
     title: 'Baisses dans le temps',
     description:
       'Écart du capital par rapport à son précédent sommet, à chaque instant.',
@@ -107,6 +113,7 @@ export const LAB_WIDGETS: readonly LabWidgetDefinition[] = [
   },
   {
     type: 'trades',
+    followsReplay: true,
     title: 'Trades',
     description:
       'Journal des trades : entrée, sortie, prix et résultat de chacun.',

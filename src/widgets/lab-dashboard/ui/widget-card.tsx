@@ -7,6 +7,7 @@ import type { LabWidgetDefinition } from '@/entities/widget';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
 import { ErrorBoundary, IconTile, InfoTip } from '@/shared/ui';
 
+import { ReplaySyncChip } from './replay-sync-chip';
 import { WidgetErrorFallback } from './widget-error-fallback';
 import { WidgetIcon } from './widget-icon';
 
@@ -61,7 +62,7 @@ export function WidgetCard({
     <section
       aria-label={widget.title}
       className={cn(
-        'relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-[var(--card-hl),var(--surface)] shadow-card',
+        '@container relative flex h-full min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-[var(--card-hl),var(--surface)] shadow-card',
         editing &&
           'outline-dashed outline-[1.5px] -outline-offset-1 outline-brand-line'
       )}
@@ -95,6 +96,7 @@ export function WidgetCard({
           label={`À propos : ${widget.title}`}
         />
         <span className="flex-1" />
+        {widget.followsReplay && !editing ? <ReplaySyncChip /> : null}
         {editing ? (
           <button
             type="button"
