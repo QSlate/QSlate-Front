@@ -1,7 +1,7 @@
 'use client';
 
 import { LayoutDashboard, LayoutGrid, Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { customWidgetType } from '@/entities/widget';
 import { useIndicatorStore } from '@/features/chart-indicators';
@@ -37,6 +37,7 @@ export function LabDashboard({ components }: LabDashboardProps) {
   const exit = useExitEditMode(editor);
   const { request: requestExit, confirming } = exit;
   const [deleting, setDeleting] = useState<InstalledWidget | null>(null);
+  const addWidgetButton = useRef<HTMLButtonElement>(null);
   const removeFormulaLayers = useIndicatorStore((state) => state.removeFormula);
   const showToast = useLabStore((state) => state.showToast);
 
@@ -53,6 +54,9 @@ export function LabDashboard({ components }: LabDashboardProps) {
       if (isEscapeConsumed() || catalogOpen || confirming) return;
       // Another modal layer owns this Escape.
       if (document.querySelector('dialog[open]')) return;
+      // The confirmation may open during this keydown: without this, the
+      // browser's Escape default action would cancel it at once.
+      event.preventDefault();
       requestExit();
     };
     document.addEventListener('keydown', handleKeyDown);
@@ -102,6 +106,7 @@ export function LabDashboard({ components }: LabDashboardProps) {
           }
           onChange={editor.change}
           onRemove={editor.remove}
+          onEmptied={() => addWidgetButton.current?.focus()}
         />
       )}
       {editing ? (
@@ -130,6 +135,7 @@ export function LabDashboard({ components }: LabDashboardProps) {
             </span>
           )}
           <Button
+            ref={addWidgetButton}
             size="sm"
             variant="secondary"
             leadingIcon={<Plus size={13} />}

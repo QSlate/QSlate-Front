@@ -72,6 +72,7 @@ export function WidgetCard({
           <button
             type="button"
             aria-label={`Déplacer ${widget.title}`}
+            data-widget-grip={widget.type}
             aria-describedby="qs-dashboard-keys"
             onKeyDown={onGripKey}
             className={cn(

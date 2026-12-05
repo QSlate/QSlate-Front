@@ -18,6 +18,7 @@ export * from './progress-bar';
 export * from './segmented-control';
 export * from './select';
 export * from './skeleton';
+export * from './skip-link';
 export * from './sparkline';
 export * from './stat';
 export * from './switch';

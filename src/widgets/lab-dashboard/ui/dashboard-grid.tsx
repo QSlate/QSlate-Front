@@ -43,6 +43,8 @@ export interface DashboardGridProps {
   readonly versions?: ReadonlyMap<string, string> | undefined;
   readonly onChange: (layout: DashboardLayout) => void;
   readonly onRemove: (type: LabWidgetType) => void;
+  /** The last widget was removed: the caller decides where the focus goes. */
+  readonly onEmptied?: (() => void) | undefined;
 }
 
 function toGrid(layout: DashboardLayout, editing: boolean): Layout {
@@ -119,6 +121,7 @@ export function DashboardGrid({
   versions,
   onChange,
   onRemove,
+  onEmptied,
 }: DashboardGridProps) {
   const { width, containerRef, mounted } = useContainerWidth({
     measureBeforeMount: true,
@@ -126,6 +129,23 @@ export function DashboardGrid({
   const [resizing, setResizing] = useState<LayoutItem | null>(null);
 
   const ordered = [...layout].sort((a, b) => a.y - b.y || a.x - b.x);
+
+  // The removed card took the focused control with it: hand the focus to
+  // the next widget's grip (or the previous one), so it is never lost.
+  const remove = (type: LabWidgetType) => {
+    const index = ordered.findIndex((item) => item.i === type);
+    const neighbour = (ordered[index + 1] ?? ordered[index - 1])?.i;
+    onRemove(type);
+    requestAnimationFrame(() => {
+      const grip = [
+        ...(containerRef.current?.querySelectorAll<HTMLElement>(
+          '[data-widget-grip]'
+        ) ?? []),
+      ].find((element) => element.dataset.widgetGrip === neighbour);
+      if (grip) grip.focus();
+      else onEmptied?.();
+    });
+  };
   const narrow = mounted && width < STACK_BELOW_PX;
   const gridWidth = Math.max(width, STACK_BELOW_PX);
 
@@ -136,7 +156,7 @@ export function DashboardGrid({
       widget,
       editing,
       sizeBadge: badge,
-      onRemove: () => onRemove(type),
+      onRemove: () => remove(type),
       onKeyboardChange: (kind, dx, dy) =>
         onChange(
           kind === 'move'

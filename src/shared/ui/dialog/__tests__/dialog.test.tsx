@@ -218,4 +218,33 @@ describe('Dialog', () => {
     expect(close).toHaveBeenCalledTimes(2);
     expect(document.body.style.overflow).toBe('scroll');
   });
+
+  it('gives the focus to the layer underneath when its opener is gone', () => {
+    const { rerender } = render(
+      <>
+        <dialog open>
+          <button>Ajouter</button>
+        </dialog>
+        <button>Supprimer</button>
+      </>
+    );
+    screen.getByRole('button', { name: 'Supprimer', hidden: true }).focus();
+    rerender(
+      <>
+        <dialog open>
+          <button>Ajouter</button>
+        </dialog>
+        <button>Supprimer</button>
+        <Dialog title="Confirmer" onClose={vi.fn()}>
+          {null}
+        </Dialog>
+      </>
+    );
+    rerender(
+      <dialog open>
+        <button>Ajouter</button>
+      </dialog>
+    );
+    expect(document.activeElement?.textContent).toBe('Ajouter');
+  });
 });
