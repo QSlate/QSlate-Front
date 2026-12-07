@@ -21,11 +21,17 @@ interface RailDestination {
   readonly href: string;
   readonly label: string;
   readonly icon: LucideIcon;
+  readonly tourTarget?: 'strategies' | undefined;
 }
 
 const PRIMARY_DESTINATIONS: readonly RailDestination[] = [
   { href: '/lab', label: 'Lab', icon: ChartLine },
-  { href: '/lab/ide', label: 'Stratégies', icon: CodeXml },
+  {
+    href: '/lab/ide',
+    label: 'Stratégies',
+    icon: CodeXml,
+    tourTarget: 'strategies',
+  },
   { href: '/lab/data', label: 'Données', icon: Database },
   { href: '/lab/runs', label: 'Historique', icon: Clock },
   { href: '/lab/marketplace', label: 'Market', icon: ShoppingBag },
@@ -53,6 +59,7 @@ function RailLink({ destination, active, busy = false }: RailLinkProps) {
   return (
     <Link
       href={destination.href}
+      data-lab-tour-target={destination.tourTarget}
       aria-current={active ? 'page' : undefined}
       className={cn(
         FOCUS_RING,

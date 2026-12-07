@@ -39,6 +39,7 @@ export interface UserPreferencesState {
   theme: ThemeMode;
   colorblindMode: ColorblindMode;
   sidebarCollapsed: boolean;
+  hasCompletedOnboarding: Readonly<Partial<Record<number, true>>>;
 }
 
 export interface UserSessionState {
@@ -52,6 +53,7 @@ export interface UserPreferencesActions {
   toggleColorblindMode: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
+  completeOnboarding: (userId: number) => void;
   hydrateRemotePreferences: (remote: {
     theme?: string;
     colorblind_mode?: boolean;
@@ -73,4 +75,5 @@ export const DEFAULT_USER_PREFERENCES: UserPreferencesState = {
   theme: 'dark',
   colorblindMode: 'none',
   sidebarCollapsed: false,
+  hasCompletedOnboarding: {},
 };

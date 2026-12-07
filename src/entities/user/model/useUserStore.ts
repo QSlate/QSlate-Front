@@ -46,6 +46,16 @@ function sanitizePreferences(
       typeof value.sidebarCollapsed === 'boolean'
         ? value.sidebarCollapsed
         : fallback.sidebarCollapsed,
+    hasCompletedOnboarding: isRecord(value.hasCompletedOnboarding)
+      ? Object.fromEntries(
+          Object.entries(value.hasCompletedOnboarding).flatMap(
+            ([id, completed]) =>
+              /^[1-9]\d*$/.test(id) && completed === true
+                ? [[id, completed] as const]
+                : []
+          )
+        )
+      : fallback.hasCompletedOnboarding,
   };
 }
 
@@ -53,8 +63,9 @@ function selectPersistedPreferences({
   theme,
   colorblindMode,
   sidebarCollapsed,
+  hasCompletedOnboarding,
 }: UserStore): UserPreferencesState {
-  return { theme, colorblindMode, sidebarCollapsed };
+  return { theme, colorblindMode, sidebarCollapsed, hasCompletedOnboarding };
 }
 
 export const useUserStore = create<UserStore>()(
@@ -98,6 +109,18 @@ export const useUserStore = create<UserStore>()(
             }),
             false,
             'user/toggleSidebar'
+          ),
+
+        completeOnboarding: (userId) =>
+          set(
+            (state) => ({
+              hasCompletedOnboarding: {
+                ...state.hasCompletedOnboarding,
+                [userId]: true,
+              },
+            }),
+            false,
+            'user/completeOnboarding'
           ),
 
         hydrateRemotePreferences: (remote: {

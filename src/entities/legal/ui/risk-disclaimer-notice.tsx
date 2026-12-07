@@ -45,7 +45,7 @@ export function RiskDisclaimerNotice({ className }: RiskDisclaimerNoticeProps) {
           </strong>
           {copy.summary}
         </p>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center gap-2">
           <button
             type="button"
             aria-expanded={expanded}

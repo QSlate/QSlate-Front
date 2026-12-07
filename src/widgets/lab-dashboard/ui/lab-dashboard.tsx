@@ -66,6 +66,7 @@ export function LabDashboard({ components }: LabDashboardProps) {
   return (
     <section
       aria-label="Dashboard"
+      data-lab-tour-target="workspace"
       className={cn(
         'relative flex-1 px-[22px] pb-6 pt-3.5',
         editing &&
@@ -84,6 +85,7 @@ export function LabDashboard({ components }: LabDashboardProps) {
           action={
             <Button
               leadingIcon={<Plus size={15} />}
+              data-lab-tour-target={editing ? 'add-widget' : undefined}
               onClick={editor.openCatalog}
             >
               Ajouter un widget
@@ -203,10 +205,13 @@ export function CustomizeDashboardButton() {
             {...triggerProps}
             variant="secondary"
             leadingIcon={<LayoutDashboard size={15} />}
+            data-lab-tour-target="customize"
+            aria-label="Personnaliser"
             aria-pressed={editor.editing}
             onClick={editor.editing ? exit.request : editor.start}
+            className="max-[389px]:w-[34px] max-[389px]:px-0"
           >
-            Personnaliser
+            <span className="hidden min-[390px]:inline">Personnaliser</span>
           </Button>
         )}
       </Tooltip>

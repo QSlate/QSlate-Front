@@ -155,6 +155,29 @@ describe('useUserStore', () => {
   });
 
   describe('persistence', () => {
+    it('hydrates only valid onboarding completion markers for each account', async () => {
+      localStorage.setItem(
+        USER_PREFERENCES_STORAGE_KEY,
+        JSON.stringify({
+          state: {
+            hasCompletedOnboarding: {
+              23: true,
+              42: false,
+              57: 'true',
+              anonymous: true,
+            },
+          },
+          version: 1,
+        })
+      );
+
+      await useUserStore.persist.rehydrate();
+
+      expect(useUserStore.getState().hasCompletedOnboarding).toEqual({
+        23: true,
+      });
+    });
+
     it('persists preferences but excludes session data', () => {
       const { setColorblindMode, setSession, setTheme } =
         useUserStore.getState();
