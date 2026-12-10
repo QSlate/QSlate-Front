@@ -114,18 +114,19 @@ flowchart TD
 
 ### Design System & Tailwind v4
 
-- **Matte Dark Aesthetic:** QSlate uses an ultra-clean matte dark theme (`#050505` root background, `#0c0d0e` cards, `#242528` borders).
-- **Light Theme Support:** High-contrast zinc palette (`bg-white`, `border-zinc-200`, `text-zinc-900`).
-- **Typography:**
-  - `JetBrains Mono` (`font-mono`) is **mandatory** for all financial figures, tabular data, order books, code editors, and timestamps.
-  - System sans-serif (`font-sans`) for headings, marketing prose, and descriptive labels.
+- **Source of truth:** `DESIGN.md` (tokens + rules) and `PRODUCT.md` (users, purpose, constraints). Read both before any visual change; they beat your defaults.
+- **"The Silver Room" (dark only):** pure black `#000` background lit by silver light, clear glass widgets (`rgba(255,255,255,.075)` + `backdrop-filter: blur(22px) saturate(180%)` + soft shadow), no borders, 20 px widget radius, capsule controls, compact density. **No light theme for now.**
+- **Monochrome action:** primary buttons are white with black text; selection is a white tint. Colour is reserved for P&L.
+- **Typography:** Hanken Grotesk for all UI text **and financial figures**, with tabular figures (`font-feature-settings: "tnum"`). Monospace (`ui-monospace`, SF Mono) only for code (Monaco editor). Minimum text size 11 px.
+- **Banned (vibe-coded tells):** gradient accents or text, glows, coloured icon tiles, uniform KPI card grids, cards in cards, native `<select>` (use the shared glass Select), eyebrow labels above headings.
+- **Validation:** run `npx impeccable detect <url>` on the rendered, logged-in page; a UI change ships with 0 findings.
 
 ### Accessibility (a11y) & Daltonism Mode
 
 - **Daltonism (Color-Blindness) Support:**
   - QSlate includes a native `orange-blue` mode alongside `none` (red-green).
-  - Profit/positive return: Emerald green (`#10B981`) or Cyan/Blue (`#38BDF8`).
-  - Loss/negative return: Rose red (`#F43F5E`) or Amber/Orange (`#F97316`).
+  - Profit/positive return: soft green (`#3DD68C`) or blue (`#4CB2FF`) in colour-blind mode.
+  - Loss/negative return: soft red (`#F2555A`) or orange (`#FF9F0A`) in colour-blind mode.
   - **Cardinal Rule:** NEVER rely solely on color to convey state or direction. Always pair colored values with directional indicators (e.g., `+`, `-`, `▲`, `▼`, `TrendingUp`, `TrendingDown`).
 - **Keyboard Navigation:** Every interactive button, tab, drawer toggle, and modal MUST be operable via keyboard (`Enter`, `Space`, `Escape`). Use `:focus-visible` ring outlines.
 - **Canvas Charts Fallback:** Canvas-based financial charts (Lightweight Charts) must include visually hidden semantic HTML `<table>` elements with ARIA landmarks (`role="region"`, `aria-label`) for screen readers.
