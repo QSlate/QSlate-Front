@@ -68,6 +68,12 @@ describe('BacktestRunsView', () => {
     expect(
       (await screen.findAllByText('RsiTrend · BTC / USDT · 1 h')).length
     ).toBe(2);
+    expect(
+      screen.getAllByRole('button', { name: 'Télécharger les trades (CSV)' })
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole('button', { name: 'Exporter le rapport (PDF)' })
+    ).toHaveLength(1);
     expect(screen.getByText('Terminé')).toBeTruthy();
     expect(screen.getByText(/40 %/)).toBeTruthy();
   });

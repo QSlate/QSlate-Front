@@ -4,6 +4,7 @@ import { Terminal } from 'lucide-react';
 
 import { useHasBacktests } from '@/entities/backtest';
 import { useDashboards, useDashboardStore } from '@/features/customize-lab';
+import { ExportActions } from '@/features/export-backtest';
 import { LabOnboarding } from '@/features/lab-onboarding';
 import { useLabStore } from '@/features/lab-state';
 import { useBacktest } from '@/features/run-backtest';
@@ -50,6 +51,7 @@ const WIDGET_COMPONENTS: WidgetComponents = {
 
 /** Lab page: run composer, live status, dashboard tabs and widgets. */
 export function LabWorkspace() {
+  const showToast = useLabStore((state) => state.showToast);
   const isLogsOpen = useLabStore((state) => state.isExecutionLogsOpen);
   const toggleLogs = useLabStore((state) => state.toggleExecutionLogs);
   const dashboards = useDashboards();
@@ -68,6 +70,7 @@ export function LabWorkspace() {
         title="Lab"
         actions={
           <>
+            {result && <ExportActions runId={result.id} notify={showToast} />}
             <Tooltip content="Journal d'exécution">
               {(triggerProps) => (
                 <IconButton
