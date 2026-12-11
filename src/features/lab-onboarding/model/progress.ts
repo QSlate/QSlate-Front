@@ -1,8 +1,27 @@
 import { create } from 'zustand';
 
+import type { LabTourSection } from '@/entities/user';
+
 interface TourProgress {
-  readonly active: { readonly userId: number; readonly step: number } | null;
+  readonly userId: number | null;
+  readonly steps: Readonly<Partial<Record<LabTourSection, number | undefined>>>;
+  setStep: (
+    userId: number,
+    section: LabTourSection,
+    step: number | undefined
+  ) => void;
 }
 
-// Remains available when the rail takes the user to Stratégies and back.
-export const useTourProgress = create<TourProgress>(() => ({ active: null }));
+// Each visited screen can resume while the user moves through the rail.
+export const useTourProgress = create<TourProgress>((set) => ({
+  userId: null,
+  steps: {},
+  setStep: (userId, section, step) =>
+    set((state) => ({
+      userId,
+      steps: {
+        ...(state.userId === userId ? state.steps : {}),
+        [section]: step,
+      },
+    })),
+}));

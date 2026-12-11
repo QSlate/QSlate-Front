@@ -12,7 +12,7 @@ import type {
   UserSession,
   UserStore,
 } from './types';
-import { DEFAULT_USER_PREFERENCES } from './types';
+import { DEFAULT_USER_PREFERENCES, LAB_TOUR_SECTIONS } from './types';
 
 export const USER_PREFERENCES_STORAGE_KEY = 'qslate_user_preferences';
 const USER_PREFERENCES_STORAGE_VERSION = 1;
@@ -49,10 +49,17 @@ function sanitizePreferences(
     hasCompletedOnboarding: isRecord(value.hasCompletedOnboarding)
       ? Object.fromEntries(
           Object.entries(value.hasCompletedOnboarding).flatMap(
-            ([id, completed]) =>
-              /^[1-9]\d*$/.test(id) && completed === true
-                ? [[id, completed] as const]
-                : []
+            ([id, completed]) => {
+              if (!/^[1-9]\d*$/.test(id)) return [];
+              if (completed === true) return [[id, { lab: true }] as const];
+              if (!isRecord(completed)) return [];
+              const sections = LAB_TOUR_SECTIONS.flatMap((section) =>
+                completed[section] === true ? [[section, true] as const] : []
+              );
+              return sections.length
+                ? [[id, Object.fromEntries(sections)] as const]
+                : [];
+            }
           )
         )
       : fallback.hasCompletedOnboarding,
@@ -111,12 +118,15 @@ export const useUserStore = create<UserStore>()(
             'user/toggleSidebar'
           ),
 
-        completeOnboarding: (userId) =>
+        completeOnboarding: (userId, section) =>
           set(
             (state) => ({
               hasCompletedOnboarding: {
                 ...state.hasCompletedOnboarding,
-                [userId]: true,
+                [userId]: {
+                  ...state.hasCompletedOnboarding[userId],
+                  [section]: true,
+                },
               },
             }),
             false,

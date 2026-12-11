@@ -83,7 +83,6 @@ export function LabWorkspace() {
             <CustomizeDashboardButton />
             <LabOnboarding
               ready={!dashboards.isPending && !hasBacktests.isPending}
-              editing={editing}
             />
           </>
         }

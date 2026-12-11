@@ -205,7 +205,9 @@ export function CustomizeDashboardButton() {
             {...triggerProps}
             variant="secondary"
             leadingIcon={<LayoutDashboard size={15} />}
-            data-lab-tour-target="customize"
+            data-lab-tour-target={
+              editor.editing ? 'customize-editing' : 'customize'
+            }
             aria-label="Personnaliser"
             aria-pressed={editor.editing}
             onClick={editor.editing ? exit.request : editor.start}

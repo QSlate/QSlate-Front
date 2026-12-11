@@ -17,14 +17,23 @@ interface PanelProps {
   readonly description: string;
   readonly icon: ReactNode;
   readonly actions?: ReactNode | undefined;
+  readonly tourTarget?: 'settings-appearance' | undefined;
   readonly children: ReactNode;
 }
 
-function Panel({ title, description, icon, actions, children }: PanelProps) {
+function Panel({
+  title,
+  description,
+  icon,
+  actions,
+  tourTarget,
+  children,
+}: PanelProps) {
   const headingId = useId();
   return (
     <section
       aria-labelledby={headingId}
+      data-lab-tour-target={tourTarget}
       className="flex flex-col gap-4 rounded-2xl border border-line bg-[var(--card-hl),var(--surface)] p-5 shadow-card"
     >
       <header className="flex items-start gap-3">
@@ -97,6 +106,7 @@ export function SettingsView() {
     <div className="mx-auto flex w-full max-w-[860px] flex-col gap-4 px-[22px] py-5">
       <Panel
         title="Apparence"
+        tourTarget="settings-appearance"
         description="Thème et couleurs des gains et des pertes."
         icon={<Palette />}
       >
@@ -132,7 +142,10 @@ export function SettingsView() {
         description="Pour connecter un runner local ou un script à QSlate. Chaque clé a ses propres permissions et peut être révoquée seule."
         icon={<KeyRound />}
       >
-        <RunnerKeysManager onNotice={showToast} />
+        <RunnerKeysManager
+          onNotice={showToast}
+          createButtonTourTarget="settings-keys"
+        />
       </Panel>
 
       <Panel

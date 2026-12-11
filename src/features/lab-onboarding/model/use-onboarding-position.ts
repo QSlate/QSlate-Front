@@ -3,62 +3,63 @@
 import { type RefObject, useLayoutEffect, useState } from 'react';
 
 import { clipRect, placeCard, type Rect } from './position';
-import { LAST_STEP, ONBOARDING_STEPS, type TourTarget } from './steps';
+import type { TourStep } from './steps';
 
 interface Anchor {
-  readonly kind: TourTarget;
+  readonly kind: string;
   readonly element: HTMLElement;
   readonly bounds: Rect;
 }
 
 interface Position extends ReturnType<typeof placeCard> {
-  readonly step: number;
-  readonly anchor: TourTarget | undefined;
+  readonly step: TourStep;
+  readonly anchor: string | undefined;
   readonly control: HTMLElement | null;
   readonly blockReason: string | undefined;
   readonly moveSpotlight: boolean;
 }
 
-const selector = (target: TourTarget | 'launch') =>
-  `[data-lab-tour-target="${target}"]`;
+const selector = (target: string) => `[data-lab-tour-target="${target}"]`;
 
 function findAnchor(
-  step: number,
+  step: TourStep,
   viewport: Rect,
-  headerBottom: number
+  main: HTMLElement | null,
+  header: Element | null
 ): Anchor | null {
-  for (const kind of ONBOARDING_STEPS[step]?.targets ?? []) {
+  const headerBottom = header?.getBoundingClientRect().bottom ?? viewport.top;
+  for (const kind of step.targets) {
     let first: Anchor | null = null;
-    const gridViewport =
-      kind === 'widget-grip'
-        ? document
-            .querySelector('[data-lab-tour-grid-scroll]')
-            ?.getBoundingClientRect()
-        : undefined;
     for (const element of document.querySelectorAll<HTMLElement>(
       selector(kind)
     )) {
+      const scrollViewport = element
+        .closest('[data-lab-tour-scroll]')
+        ?.getBoundingClientRect();
       const { left, top, right, bottom } = element.getBoundingClientRect();
       if (right <= left || bottom <= top) continue;
       const bounds = clipRect(
         { left: left - 5, top: top - 5, right: right + 5, bottom: bottom + 5 },
         {
-          ...viewport,
           left: Math.max(
             viewport.left + 2,
-            gridViewport?.left ?? viewport.left
+            scrollViewport?.left ?? viewport.left
           ),
-          top:
-            kind === 'workspace' ||
-            kind === 'widget-grip' ||
-            kind === 'add-widget'
-              ? Math.max(viewport.top, headerBottom)
-              : viewport.top + 2,
+          top: Math.max(
+            viewport.top + 2,
+            main?.contains(element) && !header?.contains(element)
+              ? headerBottom
+              : viewport.top,
+            scrollViewport?.top ?? viewport.top
+          ),
           right: Math.min(
             viewport.right - 2,
-            gridViewport?.right ?? viewport.right
+            scrollViewport?.right ?? viewport.right
           ),
-          bottom: viewport.bottom - 2,
+          bottom: Math.min(
+            viewport.bottom - 2,
+            scrollViewport?.bottom ?? viewport.bottom
+          ),
         }
       );
       if (
@@ -96,7 +97,7 @@ function sameRect(a: Rect | null, b: Rect | null) {
 /** Measures the real controls in viewport coordinates, independently of the
  * spotlight animation. Scroll and resize updates can go straight to the new bounds. */
 export function useOnboardingPosition(
-  step: number | null,
+  step: TourStep | null,
   panel: RefObject<HTMLElement | null>
 ) {
   const [position, setPosition] = useState<Position | null>(null);
@@ -112,7 +113,10 @@ export function useOnboardingPosition(
     let watched: HTMLElement | null = null;
 
     const measure = () => {
-      if (document.querySelector('dialog[open]')) {
+      if (
+        main?.querySelector('[data-lab-tour-loading]') ||
+        document.querySelector('dialog[open]')
+      ) {
         setPosition(null);
         return;
       }
@@ -128,8 +132,7 @@ export function useOnboardingPosition(
             (document.documentElement.clientWidth || window.innerWidth)),
         bottom: top + (visual?.height ?? window.innerHeight),
       };
-      const headerBottom = header?.getBoundingClientRect().bottom ?? top;
-      const anchor = findAnchor(step, viewport, headerBottom);
+      const anchor = findAnchor(step, viewport, main, header);
       const element = anchor?.element ?? null;
       if (watched !== element) {
         if (watched) resize?.unobserve(watched);
@@ -143,15 +146,16 @@ export function useOnboardingPosition(
         anchor?.bounds ?? null,
         anchor?.kind === 'strategies' || anchor?.kind === 'widget-grip'
           ? 'side'
-          : anchor?.kind === 'composer' || anchor?.kind === 'customize'
+          : anchor?.kind === 'composer' ||
+              anchor?.kind.startsWith('customize') ||
+              anchor?.kind === 'dataset-import'
             ? 'end'
             : 'start'
       );
       const kind = anchor?.kind;
-      const launch =
-        step === LAST_STEP
-          ? document.querySelector<HTMLButtonElement>(selector('launch'))
-          : null;
+      const launch = step.targets.includes('composer')
+        ? document.querySelector<HTMLButtonElement>(selector('launch'))
+        : null;
       const blockReason = launch?.dataset.labTourBlockReason;
       const control = next.spotlight && kind !== 'workspace' ? element : null;
       setPosition((previous) => {
@@ -211,7 +215,13 @@ export function useOnboardingPosition(
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['open', 'style', 'data-lab-tour-block-reason'],
+      attributeFilter: [
+        'open',
+        'style',
+        'data-lab-tour-block-reason',
+        'data-lab-tour-loading',
+        'data-lab-tour-target',
+      ],
     });
     window.addEventListener('resize', schedule);
     window.addEventListener('scroll', schedule, true);

@@ -56,6 +56,7 @@ function statusBadge(status: ApiKeyStatus): {
 export type RunnerKeysNoticeTone = 'success' | 'warning';
 
 interface RunnerKeysManagerProps {
+  readonly createButtonTourTarget?: string | undefined;
   /** Reports a finished action (revocation, blocked copy) to the page. */
   readonly onNotice?:
     ((message: string, tone: RunnerKeysNoticeTone) => void) | undefined;
@@ -65,7 +66,10 @@ interface RunnerKeysManagerProps {
  * Runner API keys of the signed-in user: list with permissions and status,
  * creation with a one-time secret reveal, and revocation.
  */
-export function RunnerKeysManager({ onNotice }: RunnerKeysManagerProps) {
+export function RunnerKeysManager({
+  onNotice,
+  createButtonTourTarget,
+}: RunnerKeysManagerProps) {
   const keysQuery = useApiKeys();
   const [now] = useState(() => new Date());
   const [creating, setCreating] = useState(false);
@@ -92,6 +96,7 @@ export function RunnerKeysManager({ onNotice }: RunnerKeysManagerProps) {
         <Button
           size="sm"
           leadingIcon={<Plus size={14} />}
+          data-lab-tour-target={createButtonTourTarget}
           aria-haspopup="dialog"
           onClick={() => setCreating(true)}
         >

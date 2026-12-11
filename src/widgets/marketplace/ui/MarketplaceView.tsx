@@ -121,6 +121,7 @@ export function MarketplaceView() {
   return (
     <section
       aria-labelledby="marketplace-title"
+      data-lab-tour-loading={items.isPending && !filtered ? '' : undefined}
       className="mx-auto flex w-full max-w-[1280px] flex-col gap-5 px-[22px] py-6"
     >
       <header className="flex flex-col gap-1.5">
@@ -147,6 +148,7 @@ export function MarketplaceView() {
           />
           <input
             type="search"
+            data-lab-tour-target="market-search"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Rechercher une stratégie ou un widget…"
@@ -184,32 +186,41 @@ export function MarketplaceView() {
           Impossible de charger la marketplace.
         </p>
       ) : list.length === 0 ? (
-        <EmptyState
-          icon={<Store />}
-          title={filtered ? 'Aucun résultat' : 'La marketplace est vide'}
-          description={
-            filtered
-              ? 'Essaie un autre mot-clé ou une autre catégorie.'
-              : 'Les stratégies et widgets publiés par la communauté apparaîtront ici.'
-          }
-          action={
-            filtered ? (
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setSearch('');
-                  setCategory(ALL);
-                }}
-              >
-                Effacer les filtres
-              </Button>
-            ) : undefined
-          }
-        />
+        <div
+          data-lab-tour-target="market-empty"
+          className="w-full max-w-[360px] self-center"
+        >
+          <EmptyState
+            icon={<Store />}
+            title={filtered ? 'Aucun résultat' : 'La marketplace est vide'}
+            description={
+              filtered
+                ? 'Essaie un autre mot-clé ou une autre catégorie.'
+                : 'Les stratégies et widgets publiés par la communauté apparaîtront ici.'
+            }
+            action={
+              filtered ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSearch('');
+                    setCategory(ALL);
+                  }}
+                >
+                  Effacer les filtres
+                </Button>
+              ) : undefined
+            }
+          />
+        </div>
       ) : (
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4 p-0">
           {list.map((item) => (
-            <li key={item.id} className="min-w-0">
+            <li
+              key={item.id}
+              data-lab-tour-target="market-item"
+              className="min-w-0"
+            >
               <MarketplaceCard
                 {...cardProps(item)}
                 onOpen={() => setOpenedId(item.id)}

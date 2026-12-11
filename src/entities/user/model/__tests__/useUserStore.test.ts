@@ -155,7 +155,7 @@ describe('useUserStore', () => {
   });
 
   describe('persistence', () => {
-    it('hydrates only valid onboarding completion markers for each account', async () => {
+    it('hydrates section completion and preserves the original Lab marker for each account', async () => {
       localStorage.setItem(
         USER_PREFERENCES_STORAGE_KEY,
         JSON.stringify({
@@ -164,6 +164,7 @@ describe('useUserStore', () => {
               23: true,
               42: false,
               57: 'true',
+              64: { data: true, market: false, settings: 'true', other: true },
               anonymous: true,
             },
           },
@@ -174,7 +175,8 @@ describe('useUserStore', () => {
       await useUserStore.persist.rehydrate();
 
       expect(useUserStore.getState().hasCompletedOnboarding).toEqual({
-        23: true,
+        23: { lab: true },
+        64: { data: true },
       });
     });
 

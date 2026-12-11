@@ -35,11 +35,23 @@ export interface RegisterPayload {
 
 export type UserSession = User | Readonly<Record<string, unknown>>;
 
+export const LAB_TOUR_SECTIONS = [
+  'lab',
+  'strategies',
+  'data',
+  'history',
+  'market',
+  'settings',
+] as const;
+
+export type LabTourSection = (typeof LAB_TOUR_SECTIONS)[number];
+export type CompletedLabTours = Readonly<Partial<Record<LabTourSection, true>>>;
+
 export interface UserPreferencesState {
   theme: ThemeMode;
   colorblindMode: ColorblindMode;
   sidebarCollapsed: boolean;
-  hasCompletedOnboarding: Readonly<Partial<Record<number, true>>>;
+  hasCompletedOnboarding: Readonly<Partial<Record<number, CompletedLabTours>>>;
 }
 
 export interface UserSessionState {
@@ -53,7 +65,7 @@ export interface UserPreferencesActions {
   toggleColorblindMode: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebar: () => void;
-  completeOnboarding: (userId: number) => void;
+  completeOnboarding: (userId: number, section: LabTourSection) => void;
   hydrateRemotePreferences: (remote: {
     theme?: string;
     colorblind_mode?: boolean;

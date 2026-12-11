@@ -6,10 +6,12 @@ import { createPortal } from 'react-dom';
 
 import { Button } from '@/shared/ui';
 
-import { LAST_STEP, ONBOARDING_STEPS } from '../model/steps';
+import type { TourStep } from '../model/steps';
 import { useOnboardingPosition } from '../model/use-onboarding-position';
 
 const MOTION_QUERY = '(prefers-reduced-motion: reduce)';
+const TAB_STOP =
+  ':is(a[href], button:enabled, input:enabled, select:enabled):not([tabindex="-1"])';
 
 function subscribeToMotionPreference(update: () => void) {
   const query = window.matchMedia?.(MOTION_QUERY);
@@ -22,7 +24,7 @@ const prefersReducedMotion = () =>
 
 interface OnboardingTourProps {
   readonly step: number | null;
-  readonly editing: boolean;
+  readonly steps: readonly TourStep[];
   readonly onOpen: (previous: Element | null) => void;
   readonly onPrevious: () => void;
   readonly onNext: () => void;
@@ -31,7 +33,7 @@ interface OnboardingTourProps {
 
 export function OnboardingTour({
   step,
-  editing,
+  steps,
   onOpen,
   onPrevious,
   onNext,
@@ -43,13 +45,14 @@ export function OnboardingTour({
   const previousControl = useRef<HTMLElement | null>(null);
   const title = useId();
   const description = useId();
-  const position = useOnboardingPosition(step, panel);
+  const current = step === null ? null : (steps[step] ?? null);
+  const position = useOnboardingPosition(current, panel);
   const reduced = useSyncExternalStore(
     subscribeToMotionPreference,
     prefersReducedMotion,
     () => true
   );
-  const visible = step !== null && position?.step === step;
+  const visible = current !== null && position?.step === current;
   const control = visible ? position.control : null;
   const composerTarget = visible && position.anchor === 'composer';
 
@@ -65,7 +68,7 @@ export function OnboardingTour({
   useLayoutEffect(() => {
     const previous = previousControl.current;
     if (
-      previous?.dataset.labTourTarget === 'customize' &&
+      previous?.dataset.labTourTarget?.startsWith('customize') &&
       previous !== control &&
       document.activeElement === previous
     ) {
@@ -118,13 +121,23 @@ export function OnboardingTour({
           ),
         ];
         const targets = control?.isConnected
-          ? composerTarget
-            ? Array.from(
-                control.querySelectorAll<HTMLElement>(
-                  'button:enabled, input:enabled, select:enabled'
-                )
-              )
-            : [control]
+          ? (control.matches(TAB_STOP)
+              ? [control]
+              : Array.from(control.querySelectorAll<HTMLElement>(TAB_STOP))
+            ).filter((target) => {
+              const rect = target.getBoundingClientRect();
+              const spot = position.spotlight;
+              return (
+                rect.width > 0 &&
+                rect.height > 0 &&
+                (composerTarget ||
+                  (spot &&
+                    rect.left < spot.right &&
+                    rect.right > spot.left &&
+                    rect.top < spot.bottom &&
+                    rect.bottom > spot.top))
+              );
+            })
           : [];
         const stops = [...buttons, ...targets];
         const index = stops.findIndex(
@@ -147,7 +160,7 @@ export function OnboardingTour({
     // a tooltip is showing on the highlighted control or the grid is in edit mode.
     window.addEventListener('keydown', handleKey, true);
     return () => window.removeEventListener('keydown', handleKey, true);
-  }, [visible, control, composerTarget, onClose]);
+  }, [visible, control, composerTarget, position?.spotlight, onClose]);
 
   const spot = position?.spotlight;
   const pose = spot
@@ -160,6 +173,10 @@ export function OnboardingTour({
     : { x: position?.left ?? 0, y: position?.top ?? 0, width: 0, height: 0 };
   const anchor = visible ? position.anchor : undefined;
   const blockReason = visible ? position.blockReason : undefined;
+  const instruction =
+    blockReason ??
+    (anchor ? current?.instructionsByTarget?.[anchor] : undefined) ??
+    current?.instruction;
 
   return createPortal(
     <>
@@ -191,7 +208,7 @@ export function OnboardingTour({
           </motion.div>
         ) : null}
       </AnimatePresence>
-      {step !== null ? (
+      {step !== null && current ? (
         <section
           ref={panel}
           role="dialog"
@@ -211,45 +228,19 @@ export function OnboardingTour({
             className="px-4 pb-3 pt-3.5 sm:px-[18px]"
           >
             <p className="m-0 text-xs font-medium tabular-nums text-fg-2">
-              Étape {step + 1} sur {ONBOARDING_STEPS.length}
+              Étape {step + 1} sur {steps.length}
             </p>
             <h2
               id={title}
               className="m-0 mt-1 text-[17px] font-semibold leading-tight tracking-[-0.01em]"
             >
-              {ONBOARDING_STEPS[step]?.title}
+              {current.title}
             </h2>
             <div
               id={description}
               className="mt-2 space-y-1.5 text-pretty text-[13px] leading-relaxed text-fg-2"
             >
-              {step === 0 ? (
-                <p className="m-0">
-                  Teste tes stratégies sur des données de marché et lis les
-                  résultats dans ton dashboard.
-                </p>
-              ) : null}
-              {step === 1 ? (
-                <p className="m-0">
-                  {anchor === 'add-widget'
-                    ? 'Clique sur « Ajouter un widget » pour faire apparaître sa poignée de déplacement.'
-                    : editing
-                      ? 'Saisis la poignée d’un widget pour le déplacer. Au clavier, utilise les flèches.'
-                      : 'Clique sur « Personnaliser », puis saisis la poignée d’un widget pour le déplacer.'}
-                </p>
-              ) : null}
-              {step === 2 ? (
-                <p className="m-0">
-                  Ouvre « Stratégies » dans le rail pour créer ou importer une
-                  stratégie Python.
-                </p>
-              ) : null}
-              {step === LAST_STEP ? (
-                <p className="m-0">
-                  {blockReason ??
-                    'Choisis ta stratégie, tes données, la période et le capital, puis clique sur « Lancer ».'}
-                </p>
-              ) : null}
+              <p className="m-0">{instruction}</p>
               {visible && !spot ? (
                 <p className="m-0">
                   Le repère est hors de vue ou indisponible. Tu peux continuer.
@@ -283,7 +274,7 @@ export function OnboardingTour({
                 onClick={onNext}
                 className="border-brand-line! bg-brand-soft! font-semibold! text-brand! hover:border-brand! max-sm:min-h-11"
               >
-                {step === LAST_STEP ? 'Terminer' : 'Suivant'}
+                {step === steps.length - 1 ? 'Terminer' : 'Suivant'}
               </Button>
             </div>
           </footer>

@@ -183,7 +183,7 @@ export function DashboardGrid({
   return (
     <div
       ref={containerRef}
-      data-lab-tour-grid-scroll={narrow && editing ? '' : undefined}
+      data-lab-tour-scroll={narrow && editing ? '' : undefined}
       className={cn(
         'relative w-full',
         narrow && editing && 'overflow-x-auto overscroll-x-contain'

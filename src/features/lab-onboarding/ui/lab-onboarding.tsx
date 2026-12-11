@@ -3,41 +3,57 @@
 import { CircleHelp } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-import { useAuthStore, useUserStore } from '@/entities/user';
+import {
+  type LabTourSection,
+  useAuthStore,
+  useUserStore,
+} from '@/entities/user';
 import { restoreFocus } from '@/shared/lib/dom';
 import { useHydratedStore } from '@/shared/lib/store';
 import { Button, IconButton } from '@/shared/ui';
 
 import { useTourProgress } from '../model/progress';
-import { LAST_STEP } from '../model/steps';
+import { LAB_TOURS } from '../model/steps';
 import { OnboardingTour } from './onboarding-tour';
 
 interface LabOnboardingProps {
-  readonly ready: boolean;
-  readonly editing: boolean;
+  readonly section?: LabTourSection | undefined;
+  readonly ready?: boolean | undefined;
 }
 
-export function LabOnboarding(props: LabOnboardingProps) {
+export function LabOnboarding({
+  section = 'lab',
+  ready = true,
+}: LabOnboardingProps) {
   const userId = useHydratedStore(useAuthStore, (state) =>
     state.isAuthenticated ? state.user?.id : undefined
   );
   return userId ? (
-    <AccountOnboarding key={userId} userId={userId} {...props} />
+    <AccountOnboarding
+      key={`${userId}:${section}`}
+      userId={userId}
+      section={section}
+      ready={ready}
+    />
   ) : null;
 }
 
-interface AccountOnboardingProps extends LabOnboardingProps {
+interface AccountOnboardingProps {
   readonly userId: number;
+  readonly section: LabTourSection;
+  readonly ready: boolean;
 }
 
-function AccountOnboarding({ userId, ready, editing }: AccountOnboardingProps) {
+function AccountOnboarding({ userId, ready, section }: AccountOnboardingProps) {
+  const { replayLabel, steps } = LAB_TOURS[section];
   const completed = useUserStore(
-    (state) => state.hasCompletedOnboarding[userId] === true
+    (state) => state.hasCompletedOnboarding[userId]?.[section] === true
   );
   const complete = useUserStore((state) => state.completeOnboarding);
-  const savedStep = useTourProgress(({ active }) =>
-    active?.userId === userId ? active.step : null
+  const savedStep = useTourProgress((state) =>
+    state.userId === userId ? state.steps[section] : undefined
   );
+  const setStep = useTourProgress((state) => state.setStep);
   const step = savedStep ?? (completed ? null : 0);
   const [replay, setReplay] = useState(0);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -55,9 +71,9 @@ function AccountOnboarding({ userId, ready, editing }: AccountOnboardingProps) {
   const close = useCallback(() => {
     restoreOnClose.current = true;
     setHelpOpen(false);
-    complete(userId);
-    useTourProgress.setState({ active: null });
-  }, [complete, userId]);
+    complete(userId, section);
+    setStep(userId, section, undefined);
+  }, [complete, section, setStep, userId]);
 
   const rememberFocus = useCallback((previous: Element | null) => {
     returnFocus.current ??= previous === document.body ? null : previous;
@@ -93,11 +109,11 @@ function AccountOnboarding({ userId, ready, editing }: AccountOnboardingProps) {
               onClick={() => {
                 setHelpOpen(false);
                 returnFocus.current = help.current;
-                useTourProgress.setState({ active: { userId, step: 0 } });
+                setStep(userId, section, 0);
                 setReplay((count) => count + 1);
               }}
             >
-              Revoir le tutoriel du Lab
+              {replayLabel}
             </Button>
           </div>
         ) : null}
@@ -105,17 +121,17 @@ function AccountOnboarding({ userId, ready, editing }: AccountOnboardingProps) {
       <OnboardingTour
         key={replay}
         step={ready ? step : null}
-        editing={editing}
+        steps={steps}
         onOpen={rememberFocus}
         onPrevious={() => {
           if (step !== null && step > 0) {
-            useTourProgress.setState({ active: { userId, step: step - 1 } });
+            setStep(userId, section, step - 1);
           }
         }}
         onNext={() => {
-          if (step === LAST_STEP) close();
+          if (step === steps.length - 1) close();
           else if (step !== null) {
-            useTourProgress.setState({ active: { userId, step: step + 1 } });
+            setStep(userId, section, step + 1);
           }
         }}
         onClose={close}

@@ -83,6 +83,8 @@ export function BacktestRunsView() {
     getNextPageParam: (page) => page.next_cursor || undefined,
   });
   const items = runs.data?.pages.flatMap((page) => page.items ?? []) ?? [];
+  const canCompare =
+    items.filter((run) => run.status === 'completed').length >= 2;
 
   const label = (run: BacktestJob) => {
     const strategy = strategies.data?.find(
@@ -134,15 +136,18 @@ export function BacktestRunsView() {
   return (
     <section
       aria-label="Historique des backtests"
+      data-lab-tour-loading={runs.isPending ? '' : undefined}
+      data-lab-tour-target={canCompare ? 'history-compare-ready' : undefined}
       className="flex flex-col gap-3 px-[22px] py-5"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 max-sm:flex-wrap">
         <p className="m-0 text-[12.5px] text-fg-3">
           Coche jusqu&apos;à {MAX_COMPARED} backtests terminés pour les
           comparer.
         </p>
         <Button
           leadingIcon={<GitCompare size={15} />}
+          data-lab-tour-target="history-compare"
           disabled={selected.length < 2}
           onClick={() => setComparing(true)}
         >
@@ -156,13 +161,22 @@ export function BacktestRunsView() {
           Impossible de charger l&apos;historique.
         </p>
       ) : items.length === 0 ? (
-        <EmptyState
-          icon={<History />}
-          title="Aucun backtest pour le moment"
-          description="Tes backtests apparaîtront ici, avec leurs réglages et leur statut."
-        />
+        <div
+          data-lab-tour-target="history-empty"
+          className="w-full max-w-[360px] self-center"
+        >
+          <EmptyState
+            icon={<History />}
+            title="Aucun backtest pour le moment"
+            description="Tes backtests apparaîtront ici, avec leurs réglages et leur statut."
+          />
+        </div>
       ) : (
-        <div className="overflow-auto rounded-xl border border-line bg-surface shadow-card">
+        <div
+          data-lab-tour-target="history-list"
+          data-lab-tour-scroll=""
+          className="overflow-auto rounded-xl border border-line bg-surface shadow-card"
+        >
           <table className="w-full border-collapse text-[12.5px]">
             <caption className="sr-only">Backtests</caption>
             <thead>
@@ -247,6 +261,7 @@ export function BacktestRunsView() {
                         <Button
                           size="sm"
                           variant="secondary"
+                          data-lab-tour-target="history-open"
                           onClick={() => open(run)}
                         >
                           Ouvrir
