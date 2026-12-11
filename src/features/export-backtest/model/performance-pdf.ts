@@ -1,5 +1,11 @@
-import { abortableDelay, isTransientError } from '@/entities/backtest';
+import {
+  abortableDelay,
+  fetchBacktestArtifacts,
+  isTransientError,
+} from '@/entities/backtest';
 import { apiClient, ApiError, type ExportJob } from '@/shared/api';
+
+import { renderLocalReport } from './local-report';
 
 export class ReportError extends Error {}
 
@@ -51,9 +57,18 @@ export async function performancePdf(
     job = await apiClient.createBacktestPdf(id, signal);
   } catch (error) {
     if (error instanceof ApiError && error.statusCode === 404) {
-      throw new ReportError(
-        'Le rapport PDF est indisponible pour ce backtest.'
-      );
+      onProgress('Lecture des résultats du backtest…');
+      const [result, run] = await Promise.all([
+        fetchBacktestArtifacts(id, { signal, maxPages: Infinity }),
+        apiClient.getBacktestStatus(id),
+      ]);
+      signal.throwIfAborted();
+      if (result.truncated)
+        throw new ReportError(
+          'Les résultats sont incomplets. Relance l’export PDF.'
+        );
+      onProgress('Mise en page du rapport PDF…');
+      return renderLocalReport({ result, input: run.input }, signal);
     }
     throw error;
   }

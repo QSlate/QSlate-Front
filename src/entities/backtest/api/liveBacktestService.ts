@@ -152,23 +152,36 @@ const ARTIFACT_PAGE_SIZE = 1_000;
 const MAX_ARTIFACT_PAGES = 100;
 
 type ArtifactKind = 'trades' | 'equity-curve';
+interface ArtifactOptions {
+  readonly signal?: AbortSignal;
+  readonly maxPages?: number;
+}
 
 /** Reads every page of an artifact by following `next_cursor`. */
 export async function fetchAllArtifactItems(
   backtestId: string,
-  kind: ArtifactKind
+  kind: ArtifactKind,
+  { signal, maxPages = MAX_ARTIFACT_PAGES }: ArtifactOptions = {}
 ): Promise<{ readonly items: unknown[]; readonly truncated: boolean }> {
   const items: unknown[] = [];
+  const seen = new Set<string>();
   let cursor: string | undefined;
-  for (let page = 0; page < MAX_ARTIFACT_PAGES; page += 1) {
+  for (let page = 0; page < maxPages; page += 1) {
+    signal?.throwIfAborted();
     const result = await apiClient.getBacktestArtifact<unknown>(
       backtestId,
       kind,
-      { limit: ARTIFACT_PAGE_SIZE, ...(cursor ? { cursor } : {}) }
+      {
+        limit: ARTIFACT_PAGE_SIZE,
+        ...(signal ? { signal } : {}),
+        ...(cursor ? { cursor } : {}),
+      }
     );
     items.push(...(result.items ?? []));
     cursor = result.next_cursor ?? undefined;
     if (!cursor) return { items, truncated: false };
+    if (seen.has(cursor)) break;
+    seen.add(cursor);
   }
   return { items, truncated: true };
 }
@@ -178,12 +191,13 @@ export async function fetchAllArtifactItems(
  * every trade. Missing values stay null; nothing is invented.
  */
 export async function fetchBacktestArtifacts(
-  backtestId: string
+  backtestId: string,
+  options: ArtifactOptions = {}
 ): Promise<BacktestResult> {
   const [summary, equity, trades] = await Promise.all([
     apiClient.getBacktestSummary(backtestId),
-    fetchAllArtifactItems(backtestId, 'equity-curve'),
-    fetchAllArtifactItems(backtestId, 'trades'),
+    fetchAllArtifactItems(backtestId, 'equity-curve', options),
+    fetchAllArtifactItems(backtestId, 'trades', options),
   ]);
   return {
     id: backtestId,
