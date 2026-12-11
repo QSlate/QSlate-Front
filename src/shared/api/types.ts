@@ -389,6 +389,13 @@ export interface BacktestSummary {
   dataset_version_id?: string;
 }
 
+export interface ExportJob {
+  readonly job_id: string;
+  readonly status: 'queued' | 'running' | 'completed' | 'failed';
+  readonly download_url: string | null;
+  readonly expires_at: string | null;
+}
+
 export interface BacktestArtifactPage<T = unknown> {
   items: T[];
   next_cursor?: string;

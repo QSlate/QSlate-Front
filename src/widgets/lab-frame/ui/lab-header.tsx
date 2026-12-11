@@ -25,7 +25,7 @@ export function LabHeader({
     <>
       <header
         data-lab-header
-        className="sticky top-0 z-[4] flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 py-3 xl:h-16 xl:flex-nowrap xl:py-0 border-b border-line bg-[color-mix(in_srgb,var(--surface)_55%,transparent)] px-[22px] backdrop-blur-[14px]"
+        className="sticky top-0 z-[4] flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 py-2.5 2xl:flex-nowrap border-b border-line bg-[color-mix(in_srgb,var(--surface)_55%,transparent)] px-3 sm:px-[22px] backdrop-blur-[14px]"
       >
         <div className="flex min-w-[48px] shrink-0 items-baseline gap-2">
           <h1 className="m-0 truncate text-[14.5px] font-semibold tracking-[-0.01em] text-fg">
@@ -39,12 +39,14 @@ export function LabHeader({
         </div>
         <span className="flex-1" />
         {children ? (
-          <div className="order-last flex w-full min-w-0 py-1 xl:order-none xl:w-auto xl:shrink">
+          <div className="order-last flex w-full min-w-0 py-1 2xl:order-none 2xl:w-auto 2xl:shrink">
             {children}
           </div>
         ) : null}
         {actions ? (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-1 sm:gap-2">
+            {actions}
+          </div>
         ) : null}
         <RunProgressLine />
       </header>

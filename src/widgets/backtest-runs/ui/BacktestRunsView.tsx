@@ -12,6 +12,7 @@ import {
   BacktestComparisonModal,
   type ComparedRun,
 } from '@/features/compare-backtests';
+import { ExportActions } from '@/features/export-backtest';
 import { useLabStore } from '@/features/lab-state';
 import { apiClient, type BacktestJob } from '@/shared/api';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
@@ -257,6 +258,12 @@ export function BacktestRunsView() {
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right">
+                      {completed && (
+                        <ExportActions
+                          runId={run.backtest_id}
+                          notify={showToast}
+                        />
+                      )}
                       {completed ? (
                         <Button
                           size="sm"
