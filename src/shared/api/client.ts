@@ -25,6 +25,7 @@ import type {
   DashboardsPage,
   DashboardWidgetInstance,
   DiagnosticsResponse,
+  ExportJob,
   InstalledWidgetsPage,
   LoginPayload,
   MarketHistory,
@@ -115,7 +116,8 @@ export class QslateApiClient {
 
   private async request<T>(
     endpoint: string,
-    options: RequestOptions = {}
+    options: RequestOptions = {},
+    decode?: (response: Response) => Promise<T>
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
     const headers = new Headers(options.headers);
@@ -139,7 +141,7 @@ export class QslateApiClient {
       credentials: options.credentials ?? 'include',
     });
 
-    if (response.status === 204) {
+    if (response.status === 204 && !decode) {
       return undefined as T;
     }
 
@@ -179,11 +181,16 @@ export class QslateApiClient {
           const session = await this.refreshPromise;
           if (session?.access_token) {
             this.onSessionRefreshed?.(session);
-            return await this.request<T>(endpoint, {
-              ...options,
-              _isRetry: true,
-              token: session.access_token,
-            });
+            // Only a failed refresh should invalidate the session.
+            return this.request<T>(
+              endpoint,
+              {
+                ...options,
+                _isRetry: true,
+                token: session.access_token,
+              },
+              decode
+            );
           }
         } catch {
           this.onUnauthorized?.();
@@ -193,6 +200,7 @@ export class QslateApiClient {
       throw new ApiError(response.status, code, message);
     }
 
+    if (decode) return decode(response);
     if (isJson) {
       return (await response.json()) as T;
     }
@@ -1011,7 +1019,7 @@ export class QslateApiClient {
   public async getBacktestArtifact<T = unknown>(
     backtestId: string,
     kind: 'trades' | 'equity-curve' | 'logs',
-    params?: { limit?: number; cursor?: string },
+    params?: { limit?: number; cursor?: string; signal?: AbortSignal },
     token?: string | null
   ): Promise<BacktestArtifactPage<T>> {
     const query = new URLSearchParams();
@@ -1024,6 +1032,7 @@ export class QslateApiClient {
       }`,
       {
         method: 'GET',
+        ...(params?.signal ? { signal: params.signal } : {}),
         ...(token ? { token } : {}),
       }
     );
@@ -1125,13 +1134,51 @@ export class QslateApiClient {
     );
   }
 
+  public createBacktestPdf(
+    id: string,
+    signal: AbortSignal
+  ): Promise<ExportJob> {
+    return this.request(
+      `/qslate/v1/exports/backtest/${encodeURIComponent(id)}/pdf`,
+      {
+        method: 'POST',
+        headers: { 'Idempotency-Key': createIdempotencyKey('pdf') },
+        signal,
+      }
+    );
+  }
+
+  public getExportJob(id: string, signal: AbortSignal): Promise<ExportJob> {
+    return this.request(`/qslate/v1/exports/jobs/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal,
+    });
+  }
+
+  public getBacktestTradesCsv(id: string, signal: AbortSignal): Promise<Blob> {
+    return this.request(
+      `/qslate/v1/exports/backtest/${encodeURIComponent(id)}/trades.csv`,
+      { headers: { Accept: 'text/csv' }, signal, cache: 'no-store' },
+      async (response) => {
+        if (
+          response.headers.get('content-type')?.split(';')[0]?.trim() !==
+          'text/csv'
+        ) {
+          throw new Error('Le serveur a renvoyé un fichier CSV invalide.');
+        }
+        return response.blob();
+      }
+    );
+  }
+
   /**
    * Fetches real trade executions for a completed backtest run.
    * GET /qslate/v1/backtests/{backtestId}/trades
    */
   public async getBacktestTrades<T = unknown>(
     backtestId: string,
-    params?: { cursor?: string; limit?: number },
+    params?: { cursor?: string; limit?: number; signal?: AbortSignal },
     token?: string | null
   ): Promise<BacktestArtifactPage<T>> {
     return this.getBacktestArtifact<T>(backtestId, 'trades', params, token);
