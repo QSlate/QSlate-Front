@@ -169,7 +169,7 @@ export function RunComposer() {
       data-lab-tour-target="composer"
       className="flex w-full min-w-0 flex-wrap items-center gap-1 rounded-[14px] border border-line bg-sunken p-[5px] shadow-card sm:flex-nowrap"
     >
-      <div className="flex min-w-0 items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:none] [&>*]:shrink-0 max-sm:w-full xl:max-2xl:[&_select]:max-w-[100px]">
+      <div className="flex min-w-0 items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:none] [&>*]:shrink-0 max-sm:w-full sm:grow sm:justify-between xl:max-2xl:[&_select]:max-w-[100px]">
         <ComposerSelectToken
           label="Stratégie"
           chip="Py"
@@ -305,7 +305,7 @@ export function RunComposer() {
           />
         )}
       </Tooltip>
-      <Tooltip content={launchTooltip}>
+      <Tooltip content={launchTooltip} align="end">
         {(triggerProps) => (
           <Button
             {...triggerProps}
