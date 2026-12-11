@@ -25,9 +25,10 @@ export function CreateWidgetButton() {
           <Button
             {...trigger}
             leadingIcon={<Plus size={15} />}
+            className="max-sm:w-[34px] max-sm:px-0"
             onClick={() => setOpen(true)}
           >
-            <span className="max-lg:sr-only">Créer un widget</span>
+            <span className="max-sm:sr-only">Créer un widget</span>
           </Button>
         )}
       </Tooltip>

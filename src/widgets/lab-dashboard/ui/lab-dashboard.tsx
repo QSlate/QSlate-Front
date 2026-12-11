@@ -211,9 +211,9 @@ export function CustomizeDashboardButton() {
             aria-label="Personnaliser"
             aria-pressed={editor.editing}
             onClick={editor.editing ? exit.request : editor.start}
-            className="max-[389px]:w-[34px] max-[389px]:px-0"
+            className="max-sm:w-[34px] max-sm:px-0"
           >
-            <span className="hidden min-[390px]:inline">Personnaliser</span>
+            <span className="hidden sm:inline">Personnaliser</span>
           </Button>
         )}
       </Tooltip>
