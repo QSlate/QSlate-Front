@@ -155,6 +155,31 @@ describe('useUserStore', () => {
   });
 
   describe('persistence', () => {
+    it('hydrates section completion and preserves the original Lab marker for each account', async () => {
+      localStorage.setItem(
+        USER_PREFERENCES_STORAGE_KEY,
+        JSON.stringify({
+          state: {
+            hasCompletedOnboarding: {
+              23: true,
+              42: false,
+              57: 'true',
+              64: { data: true, market: false, settings: 'true', other: true },
+              anonymous: true,
+            },
+          },
+          version: 1,
+        })
+      );
+
+      await useUserStore.persist.rehydrate();
+
+      expect(useUserStore.getState().hasCompletedOnboarding).toEqual({
+        23: { lab: true },
+        64: { data: true },
+      });
+    });
+
     it('persists preferences but excludes session data', () => {
       const { setColorblindMode, setSession, setTheme } =
         useUserStore.getState();

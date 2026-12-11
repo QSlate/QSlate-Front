@@ -4,6 +4,7 @@ import { Terminal } from 'lucide-react';
 
 import { useHasBacktests } from '@/entities/backtest';
 import { useDashboards, useDashboardStore } from '@/features/customize-lab';
+import { LabOnboarding } from '@/features/lab-onboarding';
 import { useLabStore } from '@/features/lab-state';
 import { useBacktest } from '@/features/run-backtest';
 import { IconButton, Tooltip } from '@/shared/ui';
@@ -80,6 +81,9 @@ export function LabWorkspace() {
             </Tooltip>
             <CreateWidgetButton />
             <CustomizeDashboardButton />
+            <LabOnboarding
+              ready={!dashboards.isPending && !hasBacktests.isPending}
+            />
           </>
         }
       >

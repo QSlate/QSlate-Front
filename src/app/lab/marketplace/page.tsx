@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { LabOnboarding } from '@/features/lab-onboarding';
 import { LabHeader } from '@/widgets/lab-frame';
 import { MarketplaceView } from '@/widgets/marketplace';
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export default function MarketplacePage() {
   return (
     <>
-      <LabHeader title="Market" />
+      <LabHeader title="Market" actions={<LabOnboarding section="market" />} />
       <MarketplaceView />
     </>
   );

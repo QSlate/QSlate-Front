@@ -63,7 +63,10 @@ export function LabWelcome() {
       aria-labelledby="qs-welcome-title"
       className="flex flex-col gap-5 px-[22px] py-6"
     >
-      <div className="relative overflow-hidden rounded-[20px] border border-line bg-[var(--card-hl),var(--surface)] p-7 shadow-card">
+      <div
+        data-lab-tour-target="workspace"
+        className="relative overflow-hidden rounded-[20px] border border-line bg-[var(--card-hl),var(--surface)] p-7 shadow-card"
+      >
         <h2
           id="qs-welcome-title"
           className="m-0 max-w-[560px] text-[26px] font-semibold leading-tight tracking-[-0.02em] text-fg"

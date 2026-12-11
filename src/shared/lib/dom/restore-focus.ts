@@ -8,16 +8,19 @@ const FOCUSABLE =
  * focusable <main> landmark: the focus never falls back to the start of
  * the page.
  */
-export function restoreFocus(previous: Element | null): void {
+export function restoreFocus(
+  previous: Element | null,
+  options?: FocusOptions
+): void {
   if (previous instanceof HTMLElement && previous.isConnected) {
-    previous.focus();
+    previous.focus(options);
     return;
   }
   const layers = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
   const layer = layers[layers.length - 1];
   if (layer) {
-    layer.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    layer.querySelector<HTMLElement>(FOCUSABLE)?.focus(options);
     return;
   }
-  document.querySelector<HTMLElement>('main[tabindex]')?.focus();
+  document.querySelector<HTMLElement>('main[tabindex]')?.focus(options);
 }

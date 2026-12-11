@@ -25,14 +25,14 @@ function StatusPill({ tone, children }: StatusPillProps) {
     <span
       role="status"
       className={cn(
-        'inline-flex h-[26px] shrink-0 items-center gap-[7px] rounded-full border bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] px-2.5 font-medium',
+        'inline-flex min-h-[26px] max-w-full shrink-0 items-center gap-[7px] rounded-full border bg-[color-mix(in_srgb,var(--surface)_70%,transparent)] px-2.5 font-medium',
         tone === 'run' ? 'border-brand-line text-fg' : 'border-line text-fg-2'
       )}
     >
       <i
         aria-hidden="true"
         className={cn(
-          'size-[7px] rounded-full',
+          'size-[7px] shrink-0 rounded-full',
           tone === 'idle' && 'bg-fg-3',
           tone === 'ok' && 'bg-gain shadow-[0_0_8px_var(--gain)]',
           tone === 'run' &&
@@ -114,8 +114,10 @@ export function RunStatusStrip({ children }: RunStatusStripProps) {
   }
 
   return (
-    <div className="flex min-h-[34px] items-center gap-3.5 px-[22px] pt-3 text-xs text-fg-3">
-      <div className="flex min-w-0 flex-1 items-center gap-3.5">{content}</div>
+    <div className="flex min-h-[34px] flex-wrap items-center gap-x-3.5 gap-y-2 px-[22px] pt-3 text-xs text-fg-3">
+      <div className="flex min-w-0 flex-1 items-center gap-3.5 max-sm:basis-full">
+        {content}
+      </div>
       {children ? (
         <div className="ml-auto flex shrink-0">{children}</div>
       ) : null}

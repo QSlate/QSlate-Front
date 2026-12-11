@@ -97,22 +97,31 @@ export function DatasetsView() {
   return (
     <section
       aria-label="Données de marché"
+      data-lab-tour-loading={
+        runDatasets.isPending || own.isPending ? '' : undefined
+      }
       className="flex flex-col gap-6 px-[22px] py-5"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center justify-between gap-3 max-sm:flex-wrap">
         <p className="m-0 max-w-[620px] text-[12.5px] text-fg-3">
           Les données publiques sont prêtes à l&apos;emploi. Importe tes propres
           bougies (CSV ou Parquet) pour tester sur d&apos;autres marchés.
         </p>
         <Button
           leadingIcon={<Upload size={15} />}
+          data-lab-tour-target="dataset-import"
           onClick={() => setImporting(true)}
         >
           Importer un fichier
         </Button>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <div
+        data-lab-tour-target={
+          publicDatasets.length ? 'public-datasets' : 'public-datasets-empty'
+        }
+        className="flex flex-col gap-3"
+      >
         <SectionTitle icon={<Globe />}>Données publiques</SectionTitle>
         {runDatasets.isPending ? (
           <Skeleton className="h-24" />
@@ -121,7 +130,7 @@ export function DatasetsView() {
             Aucun jeu de données public n&apos;est disponible.
           </p>
         ) : (
-          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-2.5 p-0">
+          <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-2.5 p-0">
             {publicDatasets.map((item) => (
               <li
                 key={item.id}

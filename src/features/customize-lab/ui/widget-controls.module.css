@@ -1,0 +1,209 @@
+@property --qs-metric-lead {
+  syntax: '<number>';
+  initial-value: 0;
+  inherits: false;
+}
+
+@property --qs-metric-trail {
+  syntax: '<number>';
+  initial-value: 0;
+  inherits: false;
+}
+
+.categories {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 3px;
+}
+
+/* The leading edge travels first in either direction. The trailing edge
+   catches up to return the thumb to the width of a single category. */
+.categories::before {
+  --qs-metric-lead: var(--metric-index);
+  --qs-metric-trail: var(--metric-index);
+  --slot: calc((100% - 6px) / var(--metric-count));
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset-block: 3px;
+  left: calc(
+    3px + var(--slot) * min(var(--qs-metric-lead), var(--qs-metric-trail))
+  );
+  right: calc(
+    3px + var(--slot) *
+      (
+        var(--metric-count) - 1 -
+          max(var(--qs-metric-lead), var(--qs-metric-trail))
+      )
+  );
+  border-radius: 7px;
+  border: 1px solid var(--brand-line);
+  background: var(--brand-soft);
+}
+
+.categories > button {
+  position: relative;
+  justify-content: center;
+  min-height: 30px;
+  padding-inline: 2px;
+  font-size: 0.75rem;
+  background: transparent;
+  box-shadow: none;
+}
+
+.categories > button[aria-pressed='true'] {
+  color: var(--brand);
+}
+
+@media (max-width: 400px) {
+  .categories > button {
+    font-size: 0.6875rem;
+    letter-spacing: -0.015em;
+  }
+}
+
+.datasetField {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--raised);
+}
+
+.datasetField:hover,
+.datasetField[data-open='true'] {
+  border-color: var(--brand-line);
+}
+
+.datasetField[data-open='true'] > button svg {
+  color: var(--brand);
+}
+
+.reveal {
+  position: absolute;
+  z-index: 10;
+  inset-inline: -1px;
+  top: calc(100% + 4px);
+  display: grid;
+  grid-template-rows: 0fr;
+  border-radius: 8px;
+  box-shadow: var(--shadow-1);
+  pointer-events: none;
+}
+
+.datasetField[data-above] .reveal {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.datasetField[data-open='true'] .reveal {
+  grid-template-rows: 1fr;
+  pointer-events: auto;
+}
+
+.clip {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.options {
+  --row-height: 2.25rem;
+  position: relative;
+  max-height: min(12rem, 34dvh, max(2.25rem, calc(50dvh - 4.5rem)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--brand-line);
+  border-radius: inherit;
+  background: var(--raised);
+}
+
+.options::-webkit-scrollbar {
+  display: none;
+}
+
+.options::before {
+  content: '';
+  position: absolute;
+  inset: 4px 4px auto;
+  height: var(--row-height);
+  border-radius: 6px;
+  background: var(--brand-soft);
+  transform: translateY(calc(var(--cursor) * 100%));
+  pointer-events: none;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: var(--row-height);
+  padding-inline: 10px;
+  font-size: 13px;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+.option[aria-selected='true'] {
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.option[data-active='true'] {
+  color: var(--brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .categories::before {
+    transition:
+      --qs-metric-lead 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      --qs-metric-trail 280ms cubic-bezier(0.35, 1.09, 0.48, 1) 65ms;
+  }
+
+  .reveal {
+    transition: grid-template-rows 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .datasetField[data-open='true'] .option {
+    animation: reveal-option 190ms backwards;
+    animation-delay: calc(var(--order) * 20ms);
+  }
+
+  .options::before {
+    transition: transform 170ms cubic-bezier(0.2, 0.85, 0.3, 1);
+  }
+
+  .option > span {
+    transition: transform 150ms ease-out;
+  }
+
+  .option[data-active='true'] > span {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes reveal-option {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (forced-colors: active) {
+  .categories::before,
+  .options::before {
+    border: 2px solid Highlight;
+  }
+}

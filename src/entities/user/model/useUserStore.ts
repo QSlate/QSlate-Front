@@ -12,7 +12,7 @@ import type {
   UserSession,
   UserStore,
 } from './types';
-import { DEFAULT_USER_PREFERENCES } from './types';
+import { DEFAULT_USER_PREFERENCES, LAB_TOUR_SECTIONS } from './types';
 
 export const USER_PREFERENCES_STORAGE_KEY = 'qslate_user_preferences';
 const USER_PREFERENCES_STORAGE_VERSION = 1;
@@ -46,6 +46,23 @@ function sanitizePreferences(
       typeof value.sidebarCollapsed === 'boolean'
         ? value.sidebarCollapsed
         : fallback.sidebarCollapsed,
+    hasCompletedOnboarding: isRecord(value.hasCompletedOnboarding)
+      ? Object.fromEntries(
+          Object.entries(value.hasCompletedOnboarding).flatMap(
+            ([id, completed]) => {
+              if (!/^[1-9]\d*$/.test(id)) return [];
+              if (completed === true) return [[id, { lab: true }] as const];
+              if (!isRecord(completed)) return [];
+              const sections = LAB_TOUR_SECTIONS.flatMap((section) =>
+                completed[section] === true ? [[section, true] as const] : []
+              );
+              return sections.length
+                ? [[id, Object.fromEntries(sections)] as const]
+                : [];
+            }
+          )
+        )
+      : fallback.hasCompletedOnboarding,
   };
 }
 
@@ -53,8 +70,9 @@ function selectPersistedPreferences({
   theme,
   colorblindMode,
   sidebarCollapsed,
+  hasCompletedOnboarding,
 }: UserStore): UserPreferencesState {
-  return { theme, colorblindMode, sidebarCollapsed };
+  return { theme, colorblindMode, sidebarCollapsed, hasCompletedOnboarding };
 }
 
 export const useUserStore = create<UserStore>()(
@@ -98,6 +116,21 @@ export const useUserStore = create<UserStore>()(
             }),
             false,
             'user/toggleSidebar'
+          ),
+
+        completeOnboarding: (userId, section) =>
+          set(
+            (state) => ({
+              hasCompletedOnboarding: {
+                ...state.hasCompletedOnboarding,
+                [userId]: {
+                  ...state.hasCompletedOnboarding[userId],
+                  [section]: true,
+                },
+              },
+            }),
+            false,
+            'user/completeOnboarding'
           ),
 
         hydrateRemotePreferences: (remote: {

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { LabOnboarding } from '@/features/lab-onboarding';
 import { DatasetsView } from '@/widgets/datasets-view';
 import { LabHeader } from '@/widgets/lab-frame';
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 export default function DataPage() {
   return (
     <>
-      <LabHeader title="Données" />
+      <LabHeader title="Données" actions={<LabOnboarding section="data" />} />
       <DatasetsView />
     </>
   );

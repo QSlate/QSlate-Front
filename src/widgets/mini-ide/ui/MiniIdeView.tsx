@@ -246,12 +246,15 @@ export function MiniIdeView() {
   };
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] max-md:grid-cols-1">
+    <div
+      data-lab-tour-loading={strategies.isPending ? '' : undefined}
+      className="grid min-h-0 flex-1 grid-cols-[240px_minmax(0,1fr)] max-md:grid-cols-1 max-md:grid-rows-[auto_minmax(0,1fr)]"
+    >
       <nav
         aria-label="Mes stratégies"
         className="flex min-h-0 flex-col gap-2 border-r border-line p-3 max-md:border-b max-md:border-r-0"
       >
-        <div className="flex gap-1.5">
+        <div data-lab-tour-target="strategy-create" className="flex gap-1.5">
           <Button
             size="sm"
             leadingIcon={<FilePlus2 size={14} />}
@@ -326,14 +329,24 @@ export function MiniIdeView() {
 
       <div className="flex min-h-0 flex-col">
         {current === null && !strategies.isPending ? (
-          <EmptyState
-            icon={<FilePlus2 />}
-            title="Commence ta première stratégie"
-            description="Une stratégie est une classe Python qui décide d'acheter ou de vendre à chaque bougie."
-          />
+          <div
+            data-lab-tour-target="strategy-empty"
+            className="mx-auto w-full max-w-[360px]"
+          >
+            <EmptyState
+              icon={<FilePlus2 />}
+              title="Commence ta première stratégie"
+              description="Une stratégie est une classe Python qui décide d'acheter ou de vendre à chaque bougie."
+            />
+          </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+            <div
+              data-lab-tour-target={
+                readOnly ? 'strategy-readonly' : 'strategy-save'
+              }
+              className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2"
+            >
               <label className="flex items-center gap-2">
                 <span className="sr-only">Nom de la stratégie</span>
                 <Input
