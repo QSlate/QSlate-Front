@@ -24,7 +24,9 @@ const dataset = {
 };
 vi.mock('@/entities/dataset', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/entities/dataset')>()),
-  useRunDatasets: () => ({ data: [dataset] }),
+  useRunDatasets: () => ({
+    data: [dataset, { ...dataset, id: 'equity', symbol: 'AAPL' }],
+  }),
 }));
 vi.mock('../model/use-formula-data', () => ({
   useFormulaData: () => ({
@@ -145,6 +147,25 @@ describe('CreateCustomWidgetModal', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('textbox', { name: /Nom du widget/u })
     );
+  });
+  it('previews dataset choices on hover and commits the active option with Enter', () => {
+    mount();
+    const trigger = screen.getByRole('combobox', {
+      name: 'Jeu de données de l’aperçu',
+    });
+    fireEvent.click(trigger);
+    const equity = screen.getByRole('option', { name: /AAPL/ });
+    fireEvent.pointerMove(equity, { pointerType: 'mouse' });
+    expect(trigger.getAttribute('aria-activedescendant')).toBe(equity.id);
+    expect(equity.getAttribute('aria-selected')).toBe('false');
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    expect(trigger.textContent).toContain('AAPL');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    fireEvent.keyDown(trigger, { key: 'Home' });
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    expect(trigger.textContent).toContain('AAPL');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(screen.getByRole('dialog')).toBeDefined();
   });
   it('reports a sandbox error other than an unavailable controller', async () => {
     vi.spyOn(apiClient, 'createCustomWidget').mockResolvedValue(widget);

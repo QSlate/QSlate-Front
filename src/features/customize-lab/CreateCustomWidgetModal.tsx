@@ -2,7 +2,7 @@
 
 import { ChevronRight, Play } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import { useId, useRef, useState } from 'react';
+import { type CSSProperties, useId, useRef, useState } from 'react';
 
 import { useRunDatasets } from '@/entities/dataset';
 import { WIDGET_CATEGORY_LABELS } from '@/entities/widget';
@@ -14,6 +14,7 @@ import { useCustomWidgetSession } from './model/use-custom-widget-session';
 import { useFormulaData } from './model/use-formula-data';
 import { FormulaChart } from './ui/formula-chart';
 import { PreviewDatasetSelect } from './ui/preview-dataset-select';
+import styles from './ui/widget-controls.module.css';
 
 const FormulaEditor = dynamic(
   () =>
@@ -144,14 +145,24 @@ export function CreateCustomWidgetModal({
                 onChange={(event) => setName(event.target.value)}
               />
             </label>
-            <div className={labelClass}>
+            <div
+              className={labelClass}
+              style={
+                {
+                  '--metric-index': categories.findIndex(
+                    (option) => option.value === category
+                  ),
+                  '--metric-count': categories.length,
+                } as CSSProperties
+              }
+            >
               <span>Catégorie de métrique</span>
               <SegmentedControl
                 label="Catégorie de métrique"
                 value={category}
                 onValueChange={setCategory}
                 options={categories}
-                className="w-full [&>button]:min-h-7 [&>button]:flex-1 [&>button]:justify-center [&>button]:px-1 [&>button]:text-xs [&>button[aria-pressed=true]]:bg-brand-soft [&>button[aria-pressed=true]]:text-brand"
+                className={styles.categories}
               />
             </div>
             <details className="group">

@@ -1,12 +1,21 @@
 'use client';
 
 import { Check, ChevronDown } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { formatDatasetLabel, type RunDataset } from '@/entities/dataset';
 import { nextRovingIndex } from '@/shared/lib/a11y';
 import { cn, FOCUS_RING } from '@/shared/lib/class-names';
 import { consumeEscape } from '@/shared/lib/dom';
+
+import styles from './widget-controls.module.css';
 
 interface PreviewDatasetSelectProps {
   readonly datasets: readonly RunDataset[];
@@ -23,12 +32,54 @@ export function PreviewDatasetSelect({
 }: PreviewDatasetSelectProps) {
   const listId = useId();
   const [cursor, setCursor] = useState<number | null>(null);
-  const activeOption = useRef<HTMLLIElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const field = useRef<HTMLDivElement>(null);
   const selected = datasets.findIndex((item) => item.id === dataset.id);
-  const open = cursor !== null && !disabled;
-  useEffect(() => {
-    if (open) activeOption.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [open, cursor]);
+  const active = Math.min(cursor ?? selected, datasets.length - 1);
+  const open = cursor !== null && !disabled && active >= 0;
+
+  useLayoutEffect(() => {
+    const control = field.current;
+    const options = list.current;
+    const body = control?.closest('.qs-formula-dialog > div');
+    if (!open || !control || !options || !body) return;
+
+    const placeMenu = () => {
+      const anchor = control.getBoundingClientRect();
+      const bounds = body.getBoundingClientRect();
+      const below = bounds.bottom - anchor.bottom;
+      control.toggleAttribute(
+        'data-above',
+        below < options.offsetHeight + 4 && anchor.top - bounds.top > below
+      );
+    };
+
+    placeMenu();
+    body.addEventListener('scroll', placeMenu);
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(placeMenu)
+        : null;
+    observer?.observe(body);
+    observer?.observe(options);
+    return () => {
+      body.removeEventListener('scroll', placeMenu);
+      observer?.disconnect();
+    };
+  }, [open]);
+
+  function revealOption(index: number) {
+    setCursor(index);
+    const viewport = list.current;
+    const option = viewport?.children[index];
+    if (!viewport || !(option instanceof HTMLElement)) return;
+    const top = option.offsetTop;
+    const bottom = top + option.offsetHeight;
+    if (top < viewport.scrollTop) viewport.scrollTop = top;
+    else if (bottom > viewport.scrollTop + viewport.clientHeight) {
+      viewport.scrollTop = bottom - viewport.clientHeight;
+    }
+  }
 
   function choose(index: number) {
     const next = datasets[index];
@@ -41,16 +92,12 @@ export function PreviewDatasetSelect({
       setCursor(null);
     } else if (open && (event.key === 'Enter' || event.key === ' ')) {
       event.preventDefault();
-      choose(cursor);
+      choose(active);
     } else {
-      const next = nextRovingIndex(
-        event.key,
-        cursor ?? selected,
-        datasets.length
-      );
+      const next = nextRovingIndex(event.key, active, datasets.length);
       if (next !== null) {
         event.preventDefault();
-        setCursor(next);
+        revealOption(next);
       } else if (
         event.key.length === 1 &&
         /\S/.test(event.key) &&
@@ -62,26 +109,29 @@ export function PreviewDatasetSelect({
             .toLowerCase()
             .startsWith(event.key.toLowerCase())
         );
-        if (match >= 0) setCursor(match);
+        if (match >= 0) revealOption(match);
       }
     }
   }
   return (
-    <div className="relative min-w-0">
+    <div ref={field} className={styles.datasetField} data-open={open}>
       <button
         type="button"
         role="combobox"
         aria-label="Jeu de données de l’aperçu"
         aria-expanded={open}
         aria-controls={listId}
-        aria-activedescendant={open ? listId + '-' + cursor : undefined}
+        aria-activedescendant={open ? listId + '-' + active : undefined}
         onKeyDown={onKeyDown}
-        onClick={() => setCursor(open ? null : Math.max(0, selected))}
+        onClick={() => {
+          if (open) setCursor(null);
+          else revealOption(Math.max(0, selected));
+        }}
         onBlur={() => setCursor(null)}
         disabled={disabled}
         className={cn(
           FOCUS_RING,
-          'flex h-9 w-full items-center justify-between gap-3 rounded-lg border border-line-strong bg-raised px-3 text-left text-[13px] font-medium text-fg hover:border-brand-line'
+          'flex h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-left text-[13px] font-medium text-fg disabled:cursor-not-allowed disabled:opacity-50'
         )}
       >
         <span className="truncate">{formatDatasetLabel(dataset)}</span>
@@ -94,39 +144,44 @@ export function PreviewDatasetSelect({
           aria-hidden="true"
         />
       </button>
-      <ul
-        id={listId}
-        role="listbox"
-        aria-label="Jeux de données"
-        hidden={!open}
-        className="absolute inset-x-0 top-full z-10 mt-1 max-h-48 overflow-y-auto overscroll-contain rounded-lg border border-line-strong bg-raised p-1 text-[13px] shadow-pop"
-      >
-        {open &&
-          datasets.map((item, index) => (
-            <li
-              key={item.id}
-              id={listId + '-' + index}
-              role="option"
-              aria-selected={item.id === dataset.id}
-              ref={cursor === index ? activeOption : undefined}
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => choose(index)}
-              className={cn(
-                'flex min-h-8 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1 text-fg hover:bg-brand-soft',
-                cursor === index && 'bg-brand-soft'
-              )}
-            >
-              <span className="truncate">{formatDatasetLabel(item)}</span>
-              {item.id === dataset.id && (
-                <Check
-                  size={14}
-                  className="shrink-0 text-brand"
-                  aria-hidden="true"
-                />
-              )}
-            </li>
-          ))}
-      </ul>
+      <div className={styles.reveal} inert={!open} aria-hidden={!open}>
+        <div className={styles.clip}>
+          <ul
+            ref={list}
+            id={listId}
+            role="listbox"
+            aria-label="Jeux de données"
+            className={styles.options}
+            style={{ '--cursor': active } as CSSProperties}
+          >
+            {datasets.map((item, index) => (
+              <li
+                key={item.id}
+                id={listId + '-' + index}
+                role="option"
+                aria-selected={item.id === dataset.id}
+                data-active={active === index}
+                style={{ '--order': Math.min(index, 5) } as CSSProperties}
+                onPointerMove={(event) => {
+                  if (event.pointerType !== 'touch') setCursor(index);
+                }}
+                onPointerDown={(event) => event.preventDefault()}
+                onClick={() => choose(index)}
+                className={styles.option}
+              >
+                <span className="truncate">{formatDatasetLabel(item)}</span>
+                {item.id === dataset.id && (
+                  <Check
+                    size={14}
+                    className="shrink-0 text-brand"
+                    aria-hidden="true"
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }

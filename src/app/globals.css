@@ -346,9 +346,17 @@ select:not(:disabled) {
 .qs-formula-dialog > div {
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-line) transparent;
 }
 .qs-formula-dialog > footer {
   flex-shrink: 0;
+}
+
+@media (max-width: 374px) {
+  .qs-formula-dialog {
+    --dialog-padding: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
